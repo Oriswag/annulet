@@ -415,7 +415,7 @@
     if (!still) pose.rz += cl((y - was) / Math.max(dt, .008) * .00005, -.16, .16);
     if (A.flow && !go2) ring.cur.y -= moved; // in a flowing part the ring is glued to its place
     ring.to(pose, first || still);
-    for (const o of list) if (o.s.tick && (o.w > 0 || o.was > 0 || first || (o.s.near && y > o.top - 1.4 * innerHeight && y < o.end + 1.4 * innerHeight))) { o.s.tick(o.p, o.w, dt, t); o.was = o.w; }
+    for (const o of list) { const close = !!o.s.near && y > o.top - 1.4 * innerHeight && y < o.end + 1.4 * innerHeight; if (o.s.tick && (o.w > 0 || o.was > 0 || first || close || o.close)) { o.s.tick(o.p, o.w, dt, t); o.was = o.w; } o.close = close; } // one last tick after leaving, also when the page jumps
     ring.step(dt); first = false;
     for (const [n, pen] of [['under', under], ['ink', ink]]) {
       const act = list.filter(o => o.w > 0 && o.s[n]), shade = n === 'under' && !ring.plain ? cl(A.lite ? 1 - go2 * 2 : 0) + (B && B.lite ? cl(go2 * 2 - 1) : 0) : 0, busy = act.length || shade > 0 || (n === 'ink' && (waves.length || ring.plain)), g = pen.g;

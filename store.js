@@ -2,16 +2,9 @@
 // The prices are fixed amounts from prices.js (written by make.py), so what you see is exactly what you pay.
 window.Store = (function () {
   const P = window.PRICES, keep = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
-  const EURO = 'Vienna Brussels Zagreb Helsinki Paris Berlin Busingen Athens Dublin Rome Riga Vilnius Luxembourg Malta Amsterdam Lisbon Bratislava Ljubljana Madrid Tallinn'.split(' ');
-  const ZONES = { Singapore: 'SG', Hong_Kong: 'HK', Macau: 'HK', Shanghai: 'CN', Urumqi: 'CN', Taipei: 'TW', Tokyo: 'JP', Seoul: 'KR', Kuala_Lumpur: 'MY', Kuching: 'MY', Bangkok: 'TH', Jakarta: 'ID', Makassar: 'ID', Manila: 'PH', Ho_Chi_Minh: 'VN', Saigon: 'VN', Kolkata: 'IN', Calcutta: 'IN', Dubai: 'AE', Riyadh: 'SA', London: 'GB', Zurich: 'CH', Stockholm: 'SE', Oslo: 'NO', Copenhagen: 'DK', Warsaw: 'PL', Auckland: 'NZ', Toronto: 'CA', Vancouver: 'CA', Montreal: 'CA', Edmonton: 'CA', Winnipeg: 'CA', Halifax: 'CA', Sao_Paulo: 'BR', Mexico_City: 'MX', Monterrey: 'MX', Tijuana: 'MX', Johannesburg: 'ZA', Regina: 'CA', St_Johns: 'CA' };
-  // A first guess without asking anyone: the clock's time zone. The country in the language setting wins if both keep the same time (a Singapore phone set to Hong Kong time).
-  const guess = () => {
-    const [area, city = ''] = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').split(/\/(?=[^/]*$)/), here = area === 'Australia' ? 'AU' : area === 'Europe' && EURO.includes(city) ? 'EU' : ZONES[city] || 'US';
-    const said = ((navigator.language || '').match(/-([A-Z]{2})$/) || [])[1], same = ['SG', 'HK', 'MY', 'TW', 'CN', 'PH'];
-    return same.includes(here) && same.includes(said) ? said : here;
-  };
   const EU = 'AT BE HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES BG'.split(' '), known = c => P[c] ? c : EU.includes(c) ? 'EU' : 'US';
-  let land = keep.get('country'); const chosen = land && P[land]; if (!chosen) land = known(guess());
+  // A country somebody picked themselves stays. Otherwise the connection says it (below), and until then nothing is guessed.
+  let land = keep.get('land'); const chosen = land && P[land]; if (!chosen) land = 'US';
   const money = (n = 1) => { const p = P[land]; return (land === 'US' && !abroad ? '$' : p.sign) + (p.price * n).toLocaleString('en-US'); };
   let abroad = false; // a country without its own price pays in US dollars, and then it says US$
   const paint = () => {
@@ -20,7 +13,7 @@ window.Store = (function () {
     for (const e of document.querySelectorAll('[data-land]')) e.textContent = P[land].money;
     dispatchEvent(new Event('money'));
   };
-  const set = c => { land = P[c] ? c : 'US'; abroad = false; keep.set('country', land); paint(); };
+  const set = c => { land = P[c] ? c : 'US'; abroad = false; keep.set('land', land); paint(); show(); };
 
   // The cart: [{c: colour, n: size, q: how many}], kept only in this browser
   let cart = []; try { cart = JSON.parse(keep.get('cart') || '[]').filter(l => ['silver', 'black', 'gold'].includes(l.c) && l.n >= 7 && l.n <= 13 && l.q > 0 && l.q < 10); } catch (e) { }
@@ -33,7 +26,20 @@ window.Store = (function () {
   for (const s of document.querySelectorAll('select.land')) { for (const c in P) s.add(new Option(`${P[c].name} (${P[c].money})`, c)); s.onchange = () => set(s.value); }
   paint(); badge();
   addEventListener('storage', e => { if (e.key === 'cart') { try { cart = JSON.parse(e.newValue || '[]'); } catch (x) { } badge(); dispatchEvent(new Event('cart')); } });
-  // Hosted at Cloudflare, the site itself says which country the visitor is in. That beats the guess.
-  if (!chosen && !/^(localhost|127\.|.*\.github\.io$|.*claude)/.test(location.hostname) && location.protocol === 'https:') fetch('/cdn-cgi/trace').then(r => r.ok ? r.text() : '').then(t => { const c = (t.match(/^loc=([A-Z]{2})$/m) || [])[1]; if (c && !keep.get('country')) { land = known(c); abroad = land === 'US' && c !== 'US'; paint(); } }).catch(() => { });
+  // Which country the visitor is really in, from the connection. Not from the clock: a Mac set to Hong Kong time can be in Singapore.
+  // The price waits for the answer, so it never jumps from one currency to another. No answer in 1.5 seconds: US dollars.
+  const root = document.documentElement, show = () => root.classList.remove('pricing'), use = c => { land = known(c); abroad = land === 'US' && c !== 'US'; paint(); };
+  if (!chosen) {
+    let c; try { c = sessionStorage.getItem('here'); } catch (e) { }
+    if (c) use(c); else {
+      root.classList.add('pricing'); const late = setTimeout(show, 1500);
+      const ask = u => fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer' }).then(r => r.ok ? r.text() : '').then(t => (t.match(/^loc=([A-Z]{2})$/m) || [])[1]);
+      // On Cloudflare our own address knows it. Anywhere else, Cloudflare's own page does.
+      const near = !/^(localhost|127\.|.*\.github\.io$)/.test(location.hostname);
+      (near ? ask('/cdn-cgi/trace').catch(() => { }) : Promise.resolve()).then(c => c || ask('https://www.cloudflare.com/cdn-cgi/trace')).then(c => {
+        if (!c || keep.get('land')) return; try { sessionStorage.setItem('here', c); } catch (e) { } use(c);
+      }).catch(() => { }).finally(() => { clearTimeout(late); show(); });
+    }
+  }
   return { money, add, amount, count, get cart() { return cart; }, get land() { return land; } };
 })();

@@ -408,3 +408,4 @@ select.land option{color:#000;background:#fff}select.land{font:inherit;color:var
   .bar{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(24,24,26,.95)}header[data-tone=light] .bar{background:rgba(247,247,249,.95)}.glass{-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+.pricing [data-price],.pricing .price,.pricing select.land{opacity:0}[data-price],.price,select.land{transition:opacity .2s}

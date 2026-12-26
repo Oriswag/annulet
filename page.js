@@ -241,25 +241,40 @@
   // Lecture: 4 taps, it listens, 4 taps, notes.
   const TALK = 'So, how does one cell become two? First it copies everything inside. Then it lines up, pulls apart and splits. Draw the four steps for Monday.';
   const tap = $('#tap'), dots = $$('#dots i'), live = $('#live'), note = $('#note'), tapSub = $('#tapSub'), tapStage = $('.taps');
-  const l = { is: 'wait', n: 0, last: 0, t: 0, words: 0, hit: 0 };
+  const l = { is: 'wait', n: 0, last: 0, t: 0, words: 0, hit: 0, mine: false, shake: 9, off: 0 };
+  // Until somebody taps, the scroll tells it: 4 taps, a sentence, 4 taps, a shake, gold, and the phone has it.
+  const ON = [.05, .09, .13, .17], OFF = [.47, .51, .55, .59], GOT = .65, TOLD = .71, saying = $('#saying'), lock = $('#lock'), yours = $('.yours');
+  const heard = 'chem worksheet tomorrow at five'.split(' ').map(w => { const s = document.createElement('span'); s.textContent = w; saying.append(s, ' '); return s; });
+  const listens = p => l.mine ? (l.is === 'hear' ? Math.min(1, l.t * 2) : 0) : part(p, .19, .22) * (1 - part(p, .44, .47));
+  const poked = p => Math.max(...[...ON, ...OFF].map(a => 1 - Math.abs(p - a) / .014), 0);
+  function story(p, w) {
+    const n = [...ON, ...OFF].filter(a => p >= a).length, was = l.p ?? p, passed = a => was < a && p >= a && w > .5 && !still; l.p = p;
+    l.n = n <= 4 ? (p < .21 ? n : 0) : n - 4;
+    heard.forEach((s, i) => s.classList.toggle('on', p > .23 + i * .042)); saying.classList.toggle('off', p > GOT - .02);
+    dots.forEach(d => d.classList.toggle('gold', p >= GOT)); lock.classList.toggle('up', p >= GOT + .02); lock.classList.toggle('told', p >= TOLD); yours.classList.toggle('on', p >= TOLD + .07);
+    if ([...ON, ...OFF].some(passed)) ripple();
+    if (passed(GOT)) { l.shake = 0; ripple(true, 3); buzz([30, 60, 30]); }
+  }
   function lecture(is) {
-    l.is = is; l.t = l.words = 0; l.n = 0; live.replaceChildren(); note.hidden = is !== 'note'; tapStage.classList.toggle('noted', is === 'note');
+    l.is = is; l.mine = is !== 'wait'; l.t = l.words = 0; l.n = 0; live.replaceChildren(); note.hidden = is !== 'note'; tapStage.classList.toggle('noted', is === 'note');
     tapSub.textContent = { wait: 'Leave your phone in your bag. A quick thought becomes a task. A whole lecture becomes text you can read.', hear: 'It’s listening. Tap 4 times when it’s over.', note: 'This is how written notes will look.' }[is];
     if (is !== 'wait') { ripple(is === 'note', 3); buzz([25, 40, 25, 40, 25, 40, 25]); }
     layout();
   }
   function tapped() {
-    if (l.is === 'note') return; const now = performance.now(); l.n = now - l.last > 2200 ? 1 : l.n + 1; l.last = now; l.hit = 1; ripple(); buzz(14);
+    if (l.is === 'note') return; const now = performance.now(); l.n = !l.mine || now - l.last > 2200 ? 1 : l.n + 1; l.mine = true; l.last = now; l.hit = 1; ripple(); buzz(14);
     if (l.n >= 4) { const n = l.is === 'wait' ? 'hear' : 'note'; l.n = 4; l.lock = true; setTimeout(() => { l.lock = false; lecture(n); }, 260); }
   }
   tap.addEventListener('click', () => { if (!l.lock) tapped(); });
   $('#tapAgain').onclick = () => { lecture('wait'); tap.focus({ preventScroll: true }); };
   for (const b of $$('.seg button')) b.onclick = () => { $$('.seg button').forEach(o => o.setAttribute('aria-pressed', o === b)); $('#vn').hidden = b.dataset.v !== 'n'; $('#vm').hidden = b.dataset.v !== 'm'; };
   sc.taps = {
-    pose: (p, s) => ({ x: s.x, y: s.y, d: s.w * .92, rx: .36, ry: -.12 + (l.is === 'wait' ? p * .24 : 0), rz: 0, led: .1, light: 1, press: l.hit > 0 ? 1 : l.is === 'hear' ? .35 : 0 }),
+    pose: (p, s) => ({ x: s.x, y: s.y, d: s.w * .92, rx: .36, ry: -.12 + (l.is === 'wait' ? p * .24 : 0), rz: 0, led: .1, light: 1, press: l.hit > 0 ? 1 : Math.max(l.mine || still ? 0 : poked(p), listens(p) * .35) }),
     tick(p, w, dt) {
       l.hit = Math.max(0, l.hit - dt * 7);
-      if (l.n && !l.lock && performance.now() - l.last > 2200) l.n = 0;
+      if (l.shake < 1.2) { l.shake += dt; const o = Math.max(9, ring.cur.d * .032) * Math.sin(l.shake * 58) * Math.exp(-l.shake * 4.2); ring.cur.x += o - l.off; l.off = o; ring.kick('x', 0); }
+      if (l.mine && l.n && !l.lock && performance.now() - l.last > 2200) { l.n = 0; if (l.is === 'wait') l.mine = false; }
+      tapStage.classList.toggle('mine', l.mine); if (l.mine) dots.forEach(d => d.classList.remove('gold')); else story(p, w);
       dots.forEach((d, i) => d.classList.toggle('on', i < l.n));
       if (l.is === 'hear') {
         l.t += dt; const all = TALK.split(' '), n = Math.min(all.length, Math.floor(l.t / .17));
@@ -268,8 +283,8 @@
       }
     },
     under(g, w, p, t) {
-      if (l.is !== 'hear') return; const c = ring.cur, n = 46, gap = c.d * (narrow.matches ? 1.9 : 1.26) / n;
-      g.strokeStyle = '#fff'; g.lineWidth = 3; g.lineCap = 'round'; g.globalAlpha = w * Math.min(1, l.t * 2);
+      const loud = listens(p); if (!loud) return; const c = ring.cur, n = 46, gap = c.d * (narrow.matches ? 1.9 : 1.26) / n;
+      g.strokeStyle = '#fff'; g.lineWidth = 3; g.lineCap = 'round'; g.globalAlpha = w * loud;
       for (let i = 0; i < n; i++) { const x = (i - n / 2 + .5) * gap, e = Math.cos(x / (n * gap) * Math.PI), h = 3 + e * c.d * .17 * Math.abs(Math.sin(i * 1.7 + t * 5) * Math.sin(i * .6 - t * 3.1)); g.beginPath(); g.moveTo(c.x + x, c.y - h); g.lineTo(c.x + x, c.y + h); g.stroke(); }
       g.globalAlpha = 1;
     }

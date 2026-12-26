@@ -3,6 +3,7 @@
 window.Ring3D = function (canvas) {
   if (!window.THREE) return null;
   const T = THREE;
+  const touch = matchMedia('(hover:none) and (pointer:coarse)').matches; // a phone keeps one size of picture: making a new one while it scrolls is a visible hitch
   const OUT = 11.4, IN = 9.35, H = 7;
   const FINISH = {
     silver: { color: 0xdfe0e3, rough: .13, coat: 0 },
@@ -100,7 +101,7 @@ window.Ring3D = function (canvas) {
   function size() {
     W = canvas.clientWidth || 1; H1 = canvas.clientHeight || 1;
     const dpr = devicePixelRatio || 1; // finer while the phone is there, so the app on it can be read
-    renderer.setPixelRatio(fine ? Math.max(Math.min(2, dpr), Math.min(dpr < 2 ? 2 : 3, Math.sqrt(9e6 / (W * H1)))) : Math.min(2, dpr));
+    renderer.setPixelRatio(touch ? Math.min(2.5, dpr) : fine ? Math.max(Math.min(2, dpr), Math.min(dpr < 2 ? 2 : 3, Math.sqrt(9e6 / (W * H1)))) : Math.min(2, dpr));
     renderer.setSize(W, H1, false); camera.aspect = W / H1; camera.updateProjectionMatrix(); dirty = true;
   }
   // Flat things that live in the same space as the ring, so its front really covers them and its back does not.
@@ -146,8 +147,8 @@ window.Ring3D = function (canvas) {
       const face = z => { const m = new T.Mesh(glass, new T.MeshBasicMaterial({ transparent: true, toneMapped: false, depthWrite: false })); m.position.z = z; m.renderOrder = z > .0175 ? 2 : 1; g.add(m); return m; }, a = face(.017), b = face(.018);
       const show = (m, i) => { const t = get(i); if (m.material.map !== t) { const fresh = !m.material.map; m.material.map = t; if (fresh) m.material.needsUpdate = true; } };
       return { /** Gets everything ready while nothing moves, so the phone never stutters when it comes in. */
-        warm() { const next = i => { if (i >= urls.length) return; if (tex[i]) return next(i + 1); new T.ImageLoader().load(urls[i], async im => { try { await im.decode(); } catch (e) { } if (!tex[i]) { const t = tex[i] = crisp(new T.Texture(im)); t.needsUpdate = true; renderer.initTexture(t); dirty = true; } setTimeout(next, 120, i + 1); }); };
-          const was = g.visible; show(a, 0); show(b, 1); g.visible = true; renderer.compile(scene, camera); g.visible = was; next(0); }, put(x, y, w, ry, rx, i, f, on) { g.visible = on; if (fine !== on) { fine = on; size(); } dirty = true; if (!on) return; const u = perPx() * (DIST - Z) / DIST; show(a, i); show(b, Math.min(urls.length - 1, i + 1)); b.material.opacity = f; b.visible = f > .004; g.position.set(x * u, -y * u, Z); g.scale.setScalar(w * u); g.rotation.set(rx, ry, 0); } };
+        warm(rest = () => true) { const next = i => { if (i >= urls.length) return; if (!rest()) { setTimeout(next, 150, i); return; } if (tex[i]) return next(i + 1); new T.ImageLoader().load(urls[i], async im => { try { await im.decode(); } catch (e) { } if (!tex[i]) { const t = tex[i] = crisp(new T.Texture(im)); t.needsUpdate = true; renderer.initTexture(t); dirty = true; } setTimeout(next, 120, i + 1); }); };
+          const was = g.visible; show(a, 0); show(b, 1); g.visible = true; renderer.compile(scene, camera); g.visible = was; next(0); }, put(x, y, w, ry, rx, i, f, on) { g.visible = on; if (fine !== on) { fine = on; if (!touch) size(); } dirty = true; if (!on) return; const u = perPx() * (DIST - Z) / DIST; show(a, i); show(b, Math.min(urls.length - 1, i + 1)); b.material.opacity = f; b.visible = f > .004; g.position.set(x * u, -y * u, Z); g.scale.setScalar(w * u); g.rotation.set(rx, ry, 0); } };
     },
     /** Where a part of the ring is on the screen, in pixels from the middle. */
     at(part) {

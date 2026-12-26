@@ -6,6 +6,8 @@
   const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
   const part = (p, a, b) => cl((p - a) / (b - a)), io = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, out = t => 1 - Math.pow(1 - t, 4);
   const narrow = matchMedia('(max-width:820px),(max-aspect-ratio:1/1)'); // the same line as in style.css
+  // On a phone the page scrolls by itself and tells us a moment later. So there: nothing may be pulled along by hand, and nothing may be measured again while it moves.
+  const touch = matchMedia('(hover:none) and (pointer:coarse)').matches; let VH = innerHeight; // VH: the tallest the window gets, the same all the time, also while Safari's bar shrinks
   const FACE = Math.PI / 2, TAU = Math.PI * 2, GOLD = '#e9bf59';
   const text = (el, v) => { if (el.textContent !== v) el.textContent = v; };
 
@@ -102,7 +104,7 @@
         const at = .35 + q.length * .17 + .35; if (dm.t > at && demo.classList.contains('wait')) { demo.classList.remove('wait'); ripple(true); }
       }
       if (start.t > 9) return; start.t += dt;
-      const c = ring.cur, W = Math.min(ring.W, 1300), H = innerHeight, base = cl(W * .034, 21, 38);
+      const c = ring.cur, W = Math.min(ring.W, 1300), H = VH, base = cl(W * .034, 21, 38);
       start.words.forEach((o, i) => {
         const a = out(part(start.t, i * .05, i * .05 + .3)), r = part(start.t, .62 + i * .09, 1.25 + i * .09), e = r * r * r, u = 1 - e, sz = base * o.k;
         const hx = o.x * W * (W < 700 ? .92 : 1), hy = o.y * H * .92, k = Math.min(1, e * 1.4);
@@ -122,7 +124,7 @@
       const hop = Math.sin(io(k) * Math.PI) * s.w * .3, x = small ? s.x : mix(A.homeX, B.homeX, io(k)), y = small ? s.y : s.y - hop;
       return { x, y, d: s.w, rx: .5 + (still ? 0 : hop / s.w * .7), ry: io(k) * TAU + i * TAU, rz: small ? -.15 : -.12 + .24 * at / 2, led: .15, light: 1 };
     },
-    tick(p) { const o = list.find(o => o.name === 'how'), come = 1 - (o.top - y) / innerHeight; slabs.forEach((li, i) => { const q = i ? part(p, [0, .2, .54][i], [0, .42, .76][i]) : part(come, .35, 1), e = out(q), u = 1 - e; li.style.transform = still ? '' : `translate(${u * 60}px,${u * innerHeight * .75}px) rotate(${u * [-9, 8, 11][i] + [-.7, .5, -.4][i]}deg)`; }); }
+    tick(p) { const o = list.find(o => o.name === 'how'), come = 1 - (o.top - y) / VH; slabs.forEach((li, i) => { const q = i ? part(p, [0, .2, .54][i], [0, .42, .76][i]) : part(come, .35, 1), e = out(q), u = 1 - e; li.style.transform = still ? '' : `translate(${u * 60}px,${u * VH * .75}px) rotate(${u * [-9, 8, 11][i] + [-.7, .5, -.4][i]}deg)`; }); }
   };
 
   // Say: three thoughts in one breath, three tasks.
@@ -392,8 +394,8 @@
     tick(p, w, dt, t) {
       const s = S.app, n = tabs.length, v = still ? pick : Math.min(n - 1, p * n), i = Math.floor(v), f = i < n - 1 ? io(part(v - i, .72, 1)) : 0, now = f > .5 ? i + 1 : i;
       if (now !== shown) { shown = now; tabs.forEach((li, k) => li.classList.toggle('on', k === now)); if (!phone) plain.src = `assets/app-${tabs[now].dataset.s}.jpg`; }
-      if (!phone) return; const o = list.find(o => o.name === 'app'), come = still ? 0 : (o.top - y) / innerHeight, up = come > 0 ? come : Math.min(0, (o.end - y) / innerHeight), swing = Math.sin(f * Math.PI);
-      phone.put(s.x, s.y + up * innerHeight * (up > 0 ? 1.25 : 1), s.w * (1 - swing * .05), -.2 + (still ? 0 : .025 * Math.sin(t * .6)) + swing * .75 + p * .12, .03 + cl(up, 0, 1) * .7, i, f, still ? w > 0 : Math.abs(up) < 1.1);
+      if (!phone) return; const o = list.find(o => o.name === 'app'), come = still ? 0 : (o.top - y) / VH, up = come > 0 ? come : Math.min(0, (o.end - y) / VH), swing = Math.sin(f * Math.PI);
+      phone.put(s.x, s.y + up * VH * (up > 0 ? 1.25 : 1), s.w * (1 - swing * .05), -.2 + (still ? 0 : .025 * Math.sin(t * .6)) + swing * .75 + p * .12, .03 + cl(up, 0, 1) * .7, i, f, still ? w > 0 : Math.abs(up) < 1.1);
     }
   };
 
@@ -441,11 +443,11 @@
   /* ---------- Layout and the loop ---------- */
   const list = $$('section').map(el => ({ el, name: el.dataset.scene, stage: $('.stage', el), slot: $('.slot', el), s: sc[el.dataset.scene], flow: el.hasAttribute('data-flow'), lite: el.dataset.tone === 'light' }));
   function layout() {
-    const H = ink.c.clientHeight, W = ink.c.clientWidth, dpr = Math.min(2, devicePixelRatio || 1);
+    const H = VH = ink.c.clientHeight, W = ink.c.clientWidth, dpr = Math.min(2, devicePixelRatio || 1);
     for (const p of pens) if (p.c.width !== Math.round(W * dpr) || p.c.height !== Math.round(H * dpr)) { p.c.width = Math.round(W * dpr); p.c.height = Math.round(H * dpr); p.dpr = dpr; }
     for (const o of list) {
       const a = o.stage.getBoundingClientRect(), r = o.slot.getBoundingClientRect(), b = o.el.getBoundingClientRect();
-      o.top = b.top + scrollY; o.end = o.top + Math.max(1, b.height - (o.flow ? 0 : 26) - Math.min(a.height, innerHeight)); o.a = a;
+      o.top = b.top + scrollY; o.end = o.top + Math.max(1, b.height - (o.flow ? 0 : 26) - Math.min(a.height, VH)); o.a = a;
       S[o.name] = { x: r.left + r.width / 2 - W / 2, y: r.top - a.top + r.height / 2 - H / 2, w: r.width, h: r.height };
     }
     for (const li of sayOut) { li.style.transform = ''; li.q = -1; const a = $('.say').getBoundingClientRect(), r = li.getBoundingClientRect(); li.home = r.top - a.top + r.height / 2 - H / 2; li.homeX = r.left + r.width / 2 - W / 2; li.w = r.width; li.h = r.height; }
@@ -455,9 +457,16 @@
     rows.forEach((li, i) => { li.mid = mids[i]; li.gap = Math.abs(mids[1] - mids[0]); });
     drawNight(); sc.notes.measure();
   }
-  let y = scrollY; layout(); let rs; new ResizeObserver(() => { clearTimeout(rs); rs = setTimeout(layout, 60); }).observe(document.body); addEventListener('resize', layout);
+  let y = scrollY; layout(); let rs; new ResizeObserver(() => { clearTimeout(rs); rs = setTimeout(layout, 60); }).observe(document.body); let wide = innerWidth; addEventListener('resize', () => { if (touch && innerWidth === wide) return; wide = innerWidth; layout(); });
+  // Parts that just scroll: there the ring's canvas is put into the page, so the ring moves together with the words.
+  let dock = null;
+  function setDock(o, raw) {
+    const at = o ? Math.round(o.top + S[o.name].y) : null; if (at === dock) return;
+    ring.cur.y += (dock === null ? 0 : dock - raw) - (at === null ? 0 : at - raw); dock = at;
+    gl.style.position = o ? 'absolute' : ''; gl.style.top = o ? at + 'px' : '';
+  }
 
-  let rawWas = scrollY, last = performance.now(), first = true;
+  let tint = false, movedAt = 0, rawWas = scrollY, last = performance.now(), first = true;
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(.05, (now - last) / 1000), t = now / 1000; last = now;
@@ -465,7 +474,9 @@
     // Which scene, how far, and how much of it is there
     let i = 0; while (i < list.length - 1 && y >= list[i + 1].top) i++;
     const A = list[i], B = list[i + 1], go2 = B && y > A.end ? (y - A.end) / (B.top - A.end) : 0;
-    let pose; const raw = scrollY, moved = raw - rawWas; rawWas = raw; lite = (go2 > .5 && B ? B : A).lite;
+    let pose; const raw = scrollY; if (touch && !ring.plain) setDock(B && go2 > .5 ? (B.flow ? B : null) : A.flow ? A : null, raw); if (raw !== rawWas) movedAt = now;
+    const moved = raw - rawWas; rawWas = raw; lite = (go2 > .5 && B ? B : A).lite;
+    if (touch && lite !== tint) { tint = lite; root.style.backgroundColor = lite ? '#e4e4e7' : ''; } // Safari colours the strip behind its bottom bar with this
     const at = o => { const q = o.s.pose(o.p, S[o.name], t); if (o.flow) q.y += o.top - raw; return q; };
     for (const o of list) { o.p = still ? 1 : cl((y - o.top) / (o.end - o.top)); o.w = 0; }
     A.w = cl(1 - go2 * 2.2); if (B) B.w = cl((go2 - .55) * 2.2);
@@ -479,10 +490,11 @@
       for (const k in pb) pose[k] = mix(pa[k] ?? 0, pb[k], e);
     }
     if (pose.press === undefined) pose.press = 0;
-    if (!still) pose.rz += cl((y - was) / Math.max(dt, .008) * .00005, -.16, .16);
-    if (A.flow && !go2) ring.cur.y -= moved; // in a flowing part the ring is glued to its place
+    if (dock !== null) pose.y += raw - dock;
+    if (!still && !touch) pose.rz += cl((y - was) / Math.max(dt, .008) * .00005, -.16, .16);
+    if (A.flow && !go2 && dock === null) ring.cur.y -= moved; // in a flowing part the ring is glued to its place
     ring.to(pose, first || still);
-    for (const o of list) { const close = !!o.s.near && y > o.top - 1.4 * innerHeight && y < o.end + 1.4 * innerHeight; if (o.s.tick && (o.w > 0 || o.was > 0 || first || close || o.close)) { o.s.tick(o.p, o.w, dt, t); o.was = o.w; } o.close = close; } // one last tick after leaving, also when the page jumps
+    for (const o of list) { const close = !!o.s.near && y > o.top - 1.4 * VH && y < o.end + 1.4 * VH; if (o.s.tick && (o.w > 0 || o.was > 0 || first || close || o.close)) { o.s.tick(o.p, o.w, dt, t); o.was = o.w; } o.close = close; } // one last tick after leaving, also when the page jumps
     ring.step(dt); first = false;
     for (const [n, pen] of [['under', under], ['ink', ink]]) {
       const act = list.filter(o => o.w > 0 && o.s[n]), shade = n === 'under' && !ring.plain ? cl(A.lite ? 1 - go2 * 2 : 0) + (B && B.lite ? cl(go2 * 2 - 1) : 0) : 0, busy = act.length || shade > 0 || (n === 'ink' && (waves.length || ring.plain)), g = pen.g;
@@ -494,6 +506,7 @@
     }
   }
   requestAnimationFrame(frame);
-  if (phone) setTimeout(() => phone.warm(), opening ? 3200 : 400);
+  const rest = () => performance.now() - movedAt > 350; // getting the pictures ready takes a moment, so only while nothing scrolls
+  if (phone) setTimeout(function get() { rest() ? phone.warm(rest) : setTimeout(get, 150); }, opening ? 3200 : 400);
   if (location.search.includes('test')) window.annulet = { nextDemo, list, S, ring, layout, focus, lecture, f, l, me };
 })();

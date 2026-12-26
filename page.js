@@ -209,7 +209,7 @@
     oneSub.textContent = { set: 'Drag the gold drop', run: 'Now', caught: 'Still waiting for you', back: 'Now', done: 'Done' }[is];
     go.textContent = { set: 'Start', run: 'Open Instagram', caught: 'Back to it', back: 'Back to it', done: 'Again' }[is]; go.disabled = is === 'back';
     if (is === 'run') f.left = f.min * 60;
-    if (is === 'caught') { ring.kick('x', 1500); ripple(false, 3); buzz([60, 50, 60]); line.innerHTML = '<span class="tag">Soon</span> Annulet closes the app for you'; }
+    if (is === 'caught') { ring.kick('x', 1500); ripple(false, 3); buzz([60, 50, 60]); line.textContent = 'Annulet brings you back'; }
     if (is === 'done') { ripple(true, 3); buzz([30, 60, 30]); }
   }
   go.onclick = () => focus({ set: 'run', run: 'caught', caught: 'back', done: 'set' }[f.is] || f.is);
@@ -257,7 +257,7 @@
   }
   function lecture(is) {
     l.is = is; l.mine = is !== 'wait'; l.t = l.words = 0; l.n = 0; live.replaceChildren(); note.hidden = is !== 'note'; tapStage.classList.toggle('noted', is === 'note');
-    tapSub.textContent = { wait: 'Leave your phone in your bag. A quick thought becomes a task. A whole lecture becomes text you can read.', hear: 'It’s listening. Tap 4 times when it’s over.', note: 'This is how written notes will look.' }[is];
+    tapSub.textContent = { wait: 'Leave your phone in your bag. A quick thought becomes a task. A whole lecture becomes text you can read.', hear: 'It’s listening. Tap 4 times when it’s over.', note: 'Your notes are ready.' }[is];
     if (is !== 'wait') { ripple(is === 'note', 3); buzz([25, 40, 25, 40, 25, 40, 25]); }
     layout();
   }
@@ -268,6 +268,12 @@
   tap.addEventListener('click', () => { if (!l.lock) tapped(); });
   $('#tapAgain').onclick = () => { lecture('wait'); tap.focus({ preventScroll: true }); };
   for (const b of $$('.seg button')) b.onclick = () => { $$('.seg button').forEach(o => o.setAttribute('aria-pressed', o === b)); $('#vn').hidden = b.dataset.v !== 'n'; $('#vm').hidden = b.dataset.v !== 'm'; };
+  // The bars of a voice, right through the ring.
+  function voice(g, loud, t, wide, ink) {
+    const c = ring.cur, n = 46, gap = c.d * wide / n; g.strokeStyle = ink; g.lineWidth = 3; g.lineCap = 'round'; g.globalAlpha = loud;
+    for (let i = 0; i < n; i++) { const x = (i - n / 2 + .5) * gap, e = Math.cos(x / (n * gap) * Math.PI), h = 3 + e * c.d * .17 * Math.abs(Math.sin(i * 1.7 + t * 5) * Math.sin(i * .6 - t * 3.1)); g.beginPath(); g.moveTo(c.x + x, c.y - h); g.lineTo(c.x + x, c.y + h); g.stroke(); }
+    g.globalAlpha = 1;
+  }
   sc.taps = {
     pose: (p, s) => ({ x: s.x, y: s.y, d: s.w * .92, rx: .36, ry: -.12 + (l.is === 'wait' ? p * .24 : 0), rz: 0, led: .1, light: 1, press: l.hit > 0 ? 1 : Math.max(l.mine || still ? 0 : poked(p), listens(p) * .35) }),
     tick(p, w, dt) {
@@ -283,9 +289,55 @@
       }
     },
     under(g, w, p, t) {
-      const loud = listens(p); if (!loud) return; const c = ring.cur, n = 46, gap = c.d * (narrow.matches ? 1.9 : 1.26) / n;
-      g.strokeStyle = '#fff'; g.lineWidth = 3; g.lineCap = 'round'; g.globalAlpha = w * loud;
-      for (let i = 0; i < n; i++) { const x = (i - n / 2 + .5) * gap, e = Math.cos(x / (n * gap) * Math.PI), h = 3 + e * c.d * .17 * Math.abs(Math.sin(i * 1.7 + t * 5) * Math.sin(i * .6 - t * 3.1)); g.beginPath(); g.moveTo(c.x + x, c.y - h); g.lineTo(c.x + x, c.y + h); g.stroke(); }
+      const loud = listens(p); if (loud) voice(g, w * loud, t, narrow.matches ? 1.9 : 1.26, '#fff');
+    }
+  };
+
+  // Lectures: every word comes, the ones that matter fly into the notes, the notes fall into the ring, a summary falls out, and the ring is the middle of the map.
+  const TALKED = [['Okay, so why is the sea salty?'], ['Rain washes salt out of the rocks.', 0], ['Slowly, but it does.'], ['Rivers carry it down to the sea.', 1], ['Still with me?'], ['The sun takes the water, the salt stays.', 2], ['That took ages. Today it’s about 35 grams a litre. Okay, homework.'], ['Read pages 40 to 44', 3], ['for Tuesday.']];
+  const board = $('.board'), sheet = $('.sheet'), short = $('.short'), core = $('.core'), nodes = $$('.map li'), len = $('#len'), steps = $$('.notes .tabs li'), words = [], STOP = [.22, .46, .68, 1]; let step = -1, npick = 3;
+  const wordsOf = el => { const s = el.textContent.split(' ').map(w => { const e = document.createElement('span'); e.textContent = w; return e; }); el.replaceChildren(...s.flatMap(e => [e, ' '])); return s; };
+  const goals = [...$$('.sheet li'), $('.sheet .ev b')].map(wordsOf);
+  for (const [s, k] of TALKED) s.split(' ').forEach((t, j) => { const e = document.createElement('span'); e.textContent = t; $('#talk').append(e, ' '); words.push({ e, k, j, goal: k === undefined ? null : goals[k][j] }); });
+  steps.forEach((li, i) => li.onclick = () => { npick = i; if (!still) { const o = list.find(o => o.name === 'notes'); scrollTo({ top: o.top + (o.end - o.top) * STOP[i] }); } });
+  sc.notes = {
+    now: p => still ? STOP[npick] : p,
+    measure() {
+      for (const o of words) o.e.style.transform = '';
+      const b = board.getBoundingClientRect(), mid = r => [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2]; sc.notes.b = b;
+      const st = $('.notes').getBoundingClientRect(); const m = $('.map').getBoundingClientRect(); S.board = { x: b.left + b.width / 2 - ink.c.clientWidth / 2, y: m.top - st.top + m.height / 2 - ink.c.clientHeight / 2, w: b.width, h: m.height };
+      for (const o of words) { o.at = mid(o.e.getBoundingClientRect()); if (o.goal) o.to = mid(o.goal.getBoundingClientRect()); o.s = ''; }
+      for (const li of nodes) { const r = $('b', li).getBoundingClientRect(), left = r.left + r.width / 2 < b.left + b.width / 2; li.at = [(left ? r.right : r.left) - b.left - b.width / 2 + S.board.x, r.top - m.top + r.height / 2 - m.height / 2 + S.board.y, left ? -1 : 1]; }
+    },
+    pose(p, s) {
+      p = this.now(p); const b = S.board, e = io(part(p, .71, .79));
+      return { x: mix(s.x, b.x, e), y: mix(s.y, b.y, e), d: mix(s.w, Math.min(b.w * (narrow.matches ? .45 : .36), b.h * .42, b.h - 188), e), rx: mix(.46, FACE - .12, e), ry: mix(-.25 + p * .8, 0, e), rz: 0, led: .1, light: 1, press: (p > .01 && p < .23 ? .4 : 0) };
+    },
+    tick(p, w) {
+      p = this.now(p); const n = words.length, s = S.notes, b = S.board, rx = s.x - b.x + b.w / 2, ry = s.y - b.y + b.h / 2; // the map starts where the board starts
+      words.forEach((o, i) => {
+        const born = part(p, .01 + i / n * .19, .025 + i / n * .19); let x = 0, y = 0, k = 1, a = born;
+        if (!o.goal) a *= 1 - .999 * part(p, .25, .29);
+        else {
+          const q = io(part(p, .28 + o.k * .02 + o.j * .003, .36 + o.k * .02 + o.j * .003)), r = part(p, .5 + o.k * .015 + o.j * .001, .54 + o.k * .015 + o.j * .001), e = r * r;
+          x = (o.to[0] - o.at[0]) * q; y = (o.to[1] - o.at[1]) * q; x += (rx - o.at[0] - x) * e; y += (ry - o.at[1] - y) * e; k = 1 - .75 * e; a *= 1 - part(r, .75, 1);
+        }
+        const t = `${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${k.toFixed(3)}`, z = t + a.toFixed(2);
+        if (o.s !== z) { o.s = z; o.e.style.transform = `translate(${t})`; o.e.style.opacity = a; }
+      });
+      board.classList.toggle('early', p < .27); sheet.classList.toggle('on', p > .33 && p < .51); short.classList.toggle('on', p > .585 && p < .71); core.classList.toggle('on', p > .77);
+      nodes.forEach((li, i) => li.classList.toggle('on', p > .815 + i * .035));
+      const sec = Math.round(1460 * part(p, .01, .22)); text(len, `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
+      const at = p < .27 ? 0 : p < .53 ? 1 : p < .72 ? 2 : 3; if (at !== step) { step = at; steps.forEach((li, i) => li.classList.toggle('on', i === at)); }
+      if (p > .57 && sc.notes.was < .57 && w > .5 && !still) ripple(true, 2); sc.notes.was = p;
+    },
+    under(g, w, p, t) {
+      p = this.now(p); const c = ring.cur, loud = part(p, .005, .02) * (1 - part(p, .225, .25)); if (loud) voice(g, w * loud, t, 2.1, '#131315');
+      g.lineWidth = 2; g.lineCap = 'round'; g.strokeStyle = '#131315';
+      nodes.forEach((li, i) => {
+        const q = io(part(p, .785 + i * .035, .835 + i * .035)); if (!q) return; const [x, y, side] = li.at, up = y < c.y ? -1 : 1, x0 = c.x + side * c.d * .1, y0 = c.y + up * c.d * .48, L = Math.hypot(x - x0, y - y0) * 1.3;
+        g.globalAlpha = w * .7; g.setLineDash([L * q, L * 2]); g.beginPath(); g.moveTo(x0, y0); g.bezierCurveTo(x0, y0 + (y - y0) * .6, x0 + (x - x0) * .3, y, x, y); g.stroke(); g.setLineDash([]);
+      });
       g.globalAlpha = 1;
     }
   };
@@ -332,16 +384,16 @@
   };
 
   // The app: a phone that turns to its next page.
-  const tabs = $$('.tabs li'), phone = ring.phone && ring.phone(tabs.map(li => `assets/app-${li.dataset.s}.jpg`)), plain = $('.plainphone'); let shown = -1, pick = 0;
+  const tabs = $$('.app .tabs li'), phone = ring.phone && ring.phone(tabs.map(li => `assets/app-${li.dataset.s}.jpg`)), plain = $('.plainphone'); let shown = -1, pick = 0;
   tabs.forEach((li, i) => li.onclick = () => { pick = i; if (!still) { const o = list.find(o => o.name === 'app'); scrollTo({ top: o.top + (o.end - o.top) * (i + .35) / tabs.length }); } });
   sc.app = {
     near: true, // it scrolls with its part, so it moves until it is out of sight
-    pose: (p, s, t) => ({ x: s.x + s.w * .56, y: s.y + s.h * .37, d: s.w * .66, rx: .5, ry: p * 4 - 1, rz: -.22, led: .15, light: 1 }),
+    pose: (p, s, t) => ({ x: s.x + s.w * .62, y: s.y + s.h * .39, d: s.w * .5, rx: .5, ry: p * 4 - 1, rz: -.22, led: .15, light: 1 }),
     tick(p, w, dt, t) {
       const s = S.app, n = tabs.length, v = still ? pick : Math.min(n - 1, p * n), i = Math.floor(v), f = i < n - 1 ? io(part(v - i, .72, 1)) : 0, now = f > .5 ? i + 1 : i;
       if (now !== shown) { shown = now; tabs.forEach((li, k) => li.classList.toggle('on', k === now)); if (!phone) plain.src = `assets/app-${tabs[now].dataset.s}.jpg`; }
       if (!phone) return; const o = list.find(o => o.name === 'app'), come = still ? 0 : (o.top - y) / innerHeight, up = come > 0 ? come : Math.min(0, (o.end - y) / innerHeight), swing = Math.sin(f * Math.PI);
-      phone.put(s.x, s.y + up * innerHeight * (up > 0 ? 1.25 : 1), s.w * (1 - swing * .05), -.3 + (still ? 0 : .06 * Math.sin(t * .6)) + swing * .75 + p * .22, .03 + cl(up, 0, 1) * .7, i, f, still ? w > 0 : Math.abs(up) < 1.1);
+      phone.put(s.x, s.y + up * innerHeight * (up > 0 ? 1.25 : 1), s.w * (1 - swing * .05), -.2 + (still ? 0 : .025 * Math.sin(t * .6)) + swing * .75 + p * .12, .03 + cl(up, 0, 1) * .7, i, f, still ? w > 0 : Math.abs(up) < 1.1);
     }
   };
 
@@ -401,7 +453,7 @@
     const rg = $('.ring').getBoundingClientRect(); for (const li of calls) { const r = li.getBoundingClientRect(), h = $('h3', li), n = document.createRange(); n.selectNodeContents(h); li.right = n.getBoundingClientRect().right - W / 2; n.selectNodeContents($('p', li)); li.edge = n.getBoundingClientRect().right - W / 2; li.homeTop = r.top - rg.top - H / 2; }
     const a = $('.day').getBoundingClientRect(), mids = rows.map(li => { const r = $('.ev', li).getBoundingClientRect(); return r.top - a.top + r.height / 2 - H / 2; });
     rows.forEach((li, i) => { li.mid = mids[i]; li.gap = Math.abs(mids[1] - mids[0]); });
-    drawNight();
+    drawNight(); sc.notes.measure();
   }
   let y = scrollY; layout(); let rs; new ResizeObserver(() => { clearTimeout(rs); rs = setTimeout(layout, 60); }).observe(document.body); addEventListener('resize', layout);
 
@@ -436,7 +488,7 @@
       const act = list.filter(o => o.w > 0 && o.s[n]), shade = n === 'under' && !ring.plain ? cl(A.lite ? 1 - go2 * 2 : 0) + (B && B.lite ? cl(go2 * 2 - 1) : 0) : 0, busy = act.length || shade > 0 || (n === 'ink' && (waves.length || ring.plain)), g = pen.g;
       if (!busy && !pen.used) continue; pen.used = !!busy;
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, pen.c.width, pen.c.height); g.setTransform(pen.dpr, 0, 0, pen.dpr, pen.c.width / 2, pen.c.height / 2);
-      if (shade > 0) { const c = ring.cur, r = c.d * .56; g.save(); g.translate(c.x, c.y + c.d * (.2 + .22 * Math.abs(Math.cos(c.rx)))); g.scale(1, .3); const m = g.createRadialGradient(0, 0, 0, 0, 0, r); m.addColorStop(0, 'rgba(0,0,0,.42)'); m.addColorStop(.55, 'rgba(0,0,0,.2)'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = m; g.globalAlpha = shade; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.restore(); }
+      if (shade > 0) { const c = ring.cur, r = c.d * .56; g.save(); g.translate(c.x, c.y + c.d * (.2 + .22 * Math.abs(Math.cos(c.rx)))); g.scale(1, .3); const m = g.createRadialGradient(0, 0, 0, 0, 0, r); m.addColorStop(0, 'rgba(0,0,0,.42)'); m.addColorStop(.55, 'rgba(0,0,0,.2)'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = m; g.globalAlpha = shade * Math.min(1, Math.max(0, Math.cos(c.rx)) * 1.4); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.restore(); }
       if (n === 'ink') { if (ring.plain) { const c = ring.cur; g.globalAlpha = 1 - (sc.end.m || 0); g.lineWidth = c.d * .06; g.strokeStyle = lite ? '#5b5b62' : '#d9d9de'; g.beginPath(); g.ellipse(c.x, c.y, c.d * .47, c.d * .47 * Math.max(.2, Math.sin(c.rx)), c.rz, 0, TAU); g.stroke(); g.globalAlpha = 1; } drawWaves(g, dt); }
       for (const o of act) o.s[n](g, o.w, o.p, t);
     }

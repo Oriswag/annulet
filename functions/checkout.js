@@ -1,0 +1,38 @@
+// Runs at Cloudflare Pages (free), at the address /checkout. The cart comes in, a Stripe payment page comes back.
+// The prices are looked up here, so nobody can change them in their browser.
+// Trying it: in Cloudflare, add the secret STRIPE_KEY with Stripe's test key. With a test key every country works and delivery costs 0.
+// Real selling: 1. fill in DELIVERY below. 2. Put Stripe's live key in STRIPE_KEY. 3. In shop.js, switch paying on for the real address too.
+import PRICES from '../prices.mjs'
+
+// What delivery costs, in that country's own money. Only countries in this list can order. For example: { SG: 5, MY: 25 }
+const DELIVERY = {}
+const EURO = 'AT BE HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES BG'.split(' ')
+const WHOLE = ['jpy', 'krw', 'vnd'] // currencies without cents
+const COLOUR = { silver: 'Silver', black: 'Black', gold: 'Gold' }
+const say = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
+
+export async function onRequestPost({ request, env }) {
+  let cart
+  try { cart = await request.json() } catch { return say({ error: 'Not a cart' }, 400) }
+  const p = Object.hasOwn(PRICES, String(cart?.country)) && PRICES[cart.country], items = cart?.items
+  const whole = (v, a, b) => Number.isInteger(v) && v >= a && v <= b
+  if (!p || !Array.isArray(items) || items.length < 1 || items.length > 21 || !items.every(i => i && Object.hasOwn(COLOUR, i.c) && whole(i.n, 7, 13) && whole(i.q, 1, 9))) return say({ error: 'Not a cart' }, 400)
+
+  const key = String(env.STRIPE_KEY ?? '').trim(), trial = /^[rs]k_test_/.test(key)
+  if (!/^[rs]k_(test|live)_/.test(key)) return say({ error: 'Paying isn’t connected yet.', show: true }, 503)
+  if (!trial && !Object.hasOwn(DELIVERY, cart.country)) return say({ error: 'We don’t deliver to this country yet.', show: true }, 400)
+
+  const site = new URL(request.url).origin, currency = p.money.toLowerCase(), f = new URLSearchParams({ mode: 'payment', success_url: site + '/thanks.html', cancel_url: site + '/get.html#cart', 'phone_number_collection[enabled]': 'true' })
+  const cents = n => Math.round(n * (WHOLE.includes(currency) ? 1 : 100)), send = 'shipping_options[0][shipping_rate_data]'
+  ;(cart.country === 'EU' ? EURO : [cart.country]).forEach((c, i) => f.set(`shipping_address_collection[allowed_countries][${i}]`, c))
+  f.set(send + '[type]', 'fixed_amount'); f.set(send + '[display_name]', 'Delivery'); f.set(send + '[fixed_amount][amount]', trial && !Object.hasOwn(DELIVERY, cart.country) ? 0 : cents(DELIVERY[cart.country])); f.set(send + '[fixed_amount][currency]', currency)
+  items.forEach((it, i) => {
+    f.set(`line_items[${i}][quantity]`, it.q)
+    f.set(`line_items[${i}][price_data][currency]`, currency)
+    f.set(`line_items[${i}][price_data][unit_amount]`, cents(p.price))
+    f.set(`line_items[${i}][price_data][product_data][name]`, `Annulet ring, ${COLOUR[it.c]}, size ${it.n}`)
+  })
+  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/x-www-form-urlencoded' }, body: f })
+  if (!r.ok) { console.error('Stripe said no', r.status); return say({ error: 'No payment page' }, 502) }
+  return say({ url: (await r.json()).url })
+}

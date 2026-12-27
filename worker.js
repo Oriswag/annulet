@@ -8,8 +8,9 @@ import PRICES from './prices.mjs'
 import notes from './notes.mjs' // the AI for class notes, made from Server/worker.js
 
 // What delivery costs, in that country's own money. Only countries in this list can order. For example: { SG: 5, MY: 25 }
-// About US$5 everywhere (28 Dec 2026). Change it once the supplier's real delivery costs are known.
-const DELIVERY = { AU: 8, BR: 29, CA: 7, CN: 35, DK: 35, EU: 5, HK: 39, IN: 449, ID: 89000, JP: 800, MY: 20, MX: 99, NZ: 9, NO: 49, PH: 299, PL: 19, SA: 19, SG: 5, ZA: 89, KR: 6900, SE: 49, CH: 4, TW: 159, TH: 159, AE: 19, GB: 4, US: 5, VN: 129000 }
+// Free everywhere (Jason, 27 Dec 2026). To charge for a country, put its amount after the list: { ...FREE, US: 5 }
+const FREE = Object.fromEntries(Object.keys(PRICES).map(c => [c, 0]))
+const DELIVERY = { ...FREE }
 // Countries without their own price: they pay in US dollars, together with the United States.
 const OTHERS = 'US AD AL AM AR AZ BA BB BD BH BM BN BO BS BW BZ CL CO CR CZ DO DZ EC EG FJ GE GH GI GT GY HN HU IL IS JM JO KE KH KW KZ LA LI LK MA MC MD ME MK MN MO MU MV NA NG NP OM PA PE PG PK PR PY QA RO RS RW SN SM SV TN TR TT TZ UG UY UZ ZM'.split(' ')
 const EURO = 'AT BE HR CY EE FI FR DE GR IE IT LV LT LU MT NL PT SK SI ES BG'.split(' ')
@@ -36,7 +37,7 @@ async function pay(request, env) {
   const site = new URL(request.url).origin, currency = p.money.toLowerCase(), f = new URLSearchParams({ mode: 'payment', success_url: site + '/thanks.html', cancel_url: site + '/get.html#cart', 'phone_number_collection[enabled]': 'true' })
   const cents = n => Math.round(n * (WHOLE.includes(currency) ? 1 : 100)), send = 'shipping_options[0][shipping_rate_data]'
   ;(cart.country === 'EU' ? EURO : cart.country === 'US' ? OTHERS : [cart.country]).forEach((c, i) => f.set(`shipping_address_collection[allowed_countries][${i}]`, c))
-  f.set(send + '[type]', 'fixed_amount'); f.set(send + '[display_name]', 'Delivery'); f.set(send + '[fixed_amount][amount]', trial && !Object.hasOwn(DELIVERY, cart.country) ? 0 : cents(DELIVERY[cart.country])); f.set(send + '[fixed_amount][currency]', currency)
+  f.set(send + '[type]', 'fixed_amount'); f.set(send + '[display_name]', DELIVERY[cart.country] ? 'Delivery' : 'Free delivery'); f.set(send + '[fixed_amount][amount]', trial && !Object.hasOwn(DELIVERY, cart.country) ? 0 : cents(DELIVERY[cart.country])); f.set(send + '[fixed_amount][currency]', currency)
   items.forEach((it, i) => {
     f.set(`line_items[${i}][quantity]`, it.q)
     f.set(`line_items[${i}][price_data][currency]`, currency)

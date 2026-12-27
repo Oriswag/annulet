@@ -73,10 +73,10 @@ const PLAN = {
   properties: {
     tasks: {
       type: "array", items: {
-        type: "object", additionalProperties: false, required: ["name"],
+        type: "object", additionalProperties: false, required: ["name", "day"],
         properties: {
           name: { type: "string", description: "What it is, 1 to 7 words, without day, time or length" },
-          day: orNull("string", "In English: today, tomorrow, in 2 days, a weekday like Friday, next Friday, or a date like January 12. Leave out if no day was said or meant"),
+          day: orNull("string", "In English: today, tomorrow, in 2 days, a weekday like Friday, next Friday, or a date like January 12. Null if no day was said or meant"),
           start: orNull("string", "HH:MM, 24 hours, when it starts or is due. Leave out if no time was said"),
           end: orNull("string", "HH:MM, 24 hours, only if an end was said"),
           minutes: orNull("integer", "How long it takes, only if a length was said"),
@@ -92,7 +92,7 @@ const planning = (language, at) => `Somebody talks to their ring about what they
 
 Read all of it before you decide anything.
 
-Wrong words: the phone writes words that sound alike. If a word makes no sense where it stands, ask what it sounds like that would make sense there, and use that. "math test free to for" is "math test 3 to 4", "essay do Friday" is "essay due Friday", "by milk" is "buy milk", "chemistry frog 2 to 3" is "chemistry from 2 to 3". Letters said one by one also come out as words: "a pea bio" or "a pee bio" is "AP Bio", "essay tea" or "S A tea" is the exam "SAT". After "AP", "IB" or "honors" always comes a school subject, so "AP bile" is "AP Bio" and "AP lag" is "AP Lang": take the subject that sounds closest. School subjects, exams and places are more likely than nonsense. Keep people's names as they were written.
+Wrong words: the phone writes words that sound alike. If a word makes no sense where it stands, ask what it sounds like that would make sense there, and use that. "math test free to for" is "math test 3 to 4", "essay do Friday" is "essay due Friday", "by milk" is "buy milk", "chemistry frog 2 to 3" is "chemistry from 2 to 3". Letters said one by one also come out as words: "a pea bio" or "a pee bio" is "AP Bio", "essay tea" or "S A tea" is the exam "SAT". The only things that come after "AP" are Chem, Bio, Physics, Calculus, Precalc, Stats, Psych, Lang, Lit, US History, World History, Euro, Gov, Macro, Micro, Human Geography, Environmental Science, Computer Science, Art History, Seminar, Research and languages like Spanish. Any other word right after "AP" was heard wrong: write the one from this list that sounds most like it. Never add a subject nobody said. School subjects, exams and places are more likely than nonsense. Keep people's names as they were written.
 
 One thing, one task: when they come back to something they already said, it is the same task. Put the details together, and when two times don't fit together, the last one said counts. "I have biology, I guess I'll do that in an hour, and then I have that from 2 to 3" is one task: Biology, 14:00 to 15:00, and the hour is forgotten. Before you answer, look for two tasks with the same name on the same day: that is nearly always one. Different things are different tasks, also when they sit in one sentence. Things bought or done in one go stay one task.
 

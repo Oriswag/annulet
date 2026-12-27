@@ -1,0 +1,7 @@
+// Tells Cloudflare what to do with this folder. No keys in here: the Stripe key is a secret in Cloudflare itself.
+{
+  "name": "annulet",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": ".", "binding": "ASSETS" }
+}

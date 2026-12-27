@@ -1,6 +1,6 @@
 // The product page: pictures, colour, size, how many, the cart, and finding your size.
-// The address that starts the payment (functions/checkout.js). On at Cloudflare's own address (….pages.dev), for trying it. Anywhere else the cart says that paying isn't connected.
-const CHECKOUT = location.hostname.endsWith('.pages.dev') ? '/checkout' : '';
+// The address that starts the payment (worker.js). On at Cloudflare's own address (….workers.dev), for trying it. Anywhere else the cart says that paying isn't connected.
+const CHECKOUT = location.hostname.endsWith('.workers.dev') ? '/checkout' : '';
 (function () {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], still = matchMedia('(prefers-reduced-motion:reduce)').matches, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const NAME = { silver: 'Silver', black: 'Black', gold: 'Gold' }, order = { c: 'silver', size: null, q: 1 }, told = $('#told');

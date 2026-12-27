@@ -1,4 +1,4 @@
-// Written by make.py for functions/checkout.js. Change prices there.
+// Written by make.py for worker.js. Change prices there.
 export default {
  "AU": {
   "name": "Australia",

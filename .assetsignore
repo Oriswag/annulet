@@ -1,0 +1,12 @@
+.git
+.github
+.wrangler
+.DS_Store
+.assetsignore
+node_modules
+wrangler.jsonc
+worker.js
+prices.mjs
+make.py
+README.md
+*.command

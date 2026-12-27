@@ -1,8 +1,9 @@
-// Runs at Cloudflare Pages (free), at the address /checkout. The cart comes in, a Stripe payment page comes back.
+// Runs at Cloudflare (free). Every page of the site is a plain file; only the address /checkout runs this: the cart comes in, a Stripe payment page comes back.
+// Cloudflare puts a new version up by itself after every push. Its settings are in wrangler.jsonc.
 // The prices are looked up here, so nobody can change them in their browser.
 // Trying it: in Cloudflare, add the secret STRIPE_KEY with Stripe's test key. With a test key every country works and delivery costs 0.
 // Real selling: 1. fill in DELIVERY below. 2. Put Stripe's live key in STRIPE_KEY. 3. In shop.js, switch paying on for the real address too.
-import PRICES from '../prices.mjs'
+import PRICES from './prices.mjs'
 
 // What delivery costs, in that country's own money. Only countries in this list can order. For example: { SG: 5, MY: 25 }
 const DELIVERY = {}
@@ -11,7 +12,7 @@ const WHOLE = ['jpy', 'krw', 'vnd'] // currencies without cents
 const COLOUR = { silver: 'Silver', black: 'Black', gold: 'Gold' }
 const say = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
-export async function onRequestPost({ request, env }) {
+async function pay(request, env) {
   let cart
   try { cart = await request.json() } catch { return say({ error: 'Not a cart' }, 400) }
   const p = Object.hasOwn(PRICES, String(cart?.country)) && PRICES[cart.country], items = cart?.items
@@ -35,4 +36,11 @@ export async function onRequestPost({ request, env }) {
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/x-www-form-urlencoded' }, body: f })
   if (!r.ok) { console.error('Stripe said no', r.status); return say({ error: 'No payment page' }, 502) }
   return say({ url: (await r.json()).url })
+}
+
+export default {
+  fetch(request, env) {
+    if (new URL(request.url).pathname !== '/checkout') return env.ASSETS.fetch(request)
+    return request.method === 'POST' ? pay(request, env) : say({ error: 'Only a cart can go here' }, 405)
+  }
 }

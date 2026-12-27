@@ -20,7 +20,11 @@ async function pay(request, env) {
   if (!p || !Array.isArray(items) || items.length < 1 || items.length > 21 || !items.every(i => i && Object.hasOwn(COLOUR, i.c) && whole(i.n, 7, 13) && whole(i.q, 1, 9))) return say({ error: 'Not a cart' }, 400)
 
   const key = String(env.STRIPE_KEY ?? '').trim(), trial = /^[rs]k_test_/.test(key)
-  if (!/^[rs]k_(test|live)_/.test(key)) return say({ error: 'Paying isn’t connected yet.', show: true }, 503)
+  if (!/^[rs]k_(test|live)_/.test(key)) {
+    // Says what is wrong with the key, never the key itself.
+    const why = key.startsWith('pk_') ? 'publishable key, needs the secret one' : key ? 'not a Stripe secret key' : Object.keys(env).some(n => n !== 'STRIPE_KEY' && /stripe|secret|key/i.test(n)) ? 'key has another name, needs STRIPE_KEY' : 'no key'
+    return say({ error: 'Paying isn’t connected yet.', show: true, why }, 503)
+  }
   if (!trial && !Object.hasOwn(DELIVERY, cart.country)) return say({ error: 'We don’t deliver to this country yet.', show: true }, 400)
 
   const site = new URL(request.url).origin, currency = p.money.toLowerCase(), f = new URLSearchParams({ mode: 'payment', success_url: site + '/thanks.html', cancel_url: site + '/get.html#cart', 'phone_number_collection[enabled]': 'true' })

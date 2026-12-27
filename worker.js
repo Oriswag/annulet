@@ -2,7 +2,8 @@
 // Cloudflare puts a new version up by itself after every push. Its settings are in wrangler.jsonc.
 // The prices are looked up here, so nobody can change them in their browser.
 // Trying it: in Cloudflare, add the secret STRIPE_KEY with Stripe's test key. With a test key every country works and delivery costs 0.
-// Real selling: 1. fill in DELIVERY below. 2. Put Stripe's live key in STRIPE_KEY. 3. In shop.js, switch paying on for the real address too.
+// The test key only works at ….workers.dev. At getannulet.com the cart says that orders aren't open, so no real customer lands on a pretend payment page.
+// Real selling: 1. fill in DELIVERY below. 2. Put Stripe's live key in STRIPE_KEY. That opens the shop at getannulet.com.
 import PRICES from './prices.mjs'
 
 // What delivery costs, in that country's own money. Only countries in this list can order. For example: { SG: 5, MY: 25 }
@@ -25,6 +26,7 @@ async function pay(request, env) {
     const why = key.startsWith('pk_') ? 'publishable key, needs the secret one' : key ? 'not a Stripe secret key' : Object.keys(env).some(n => n !== 'STRIPE_KEY' && /stripe|secret|key/i.test(n)) ? 'key has another name, needs STRIPE_KEY' : 'no key'
     return say({ error: 'Paying isn’t connected yet.', show: true, why }, 503)
   }
+  if (trial && !/\.workers\.dev$/.test(new URL(request.url).hostname)) return say({ error: 'Orders aren’t open yet.', show: true }, 503)
   if (!trial && !Object.hasOwn(DELIVERY, cart.country)) return say({ error: 'We don’t deliver to this country yet.', show: true }, 400)
 
   const site = new URL(request.url).origin, currency = p.money.toLowerCase(), f = new URLSearchParams({ mode: 'payment', success_url: site + '/thanks.html', cancel_url: site + '/get.html#cart', 'phone_number_collection[enabled]': 'true' })

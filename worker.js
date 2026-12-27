@@ -50,9 +50,9 @@ export default {
     const u = new URL(request.url), real = /(^|\.)getannulet\.com$/.test(u.hostname)
     // One address, always the secure one: http and www go to https://getannulet.com
     if (real && (u.protocol === 'http:' || u.hostname !== 'getannulet.com')) return Response.redirect('https://getannulet.com' + u.pathname + u.search, 301)
-    if (u.pathname.startsWith('/ai/')) { // The notes only get the AI and the counter, never the Stripe key.
+    if (u.pathname.startsWith('/ai/')) { // The notes only get the AI and the counters, never the Stripe key.
       const to = new URL(u); to.pathname = u.pathname.slice(3)
-      return notes.fetch(new Request(to, request), { AI: env.AI, COUNTS: env.COUNTS })
+      return notes.fetch(new Request(to, request), { AI: env.AI, COUNTS: env.COUNTS, RATE: env.RATE })
     }
     if (u.pathname !== '/checkout') {
       const page = await env.ASSETS.fetch(request), r = new Response(page.body, page)

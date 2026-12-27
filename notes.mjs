@@ -84,6 +84,7 @@ const TASKS = {
 const sorting = language => `Somebody said out loud what they have to do. A phone wrote it down, so there are filler words, false starts and wrong words. Turn it into a clean to-do list.
 
 - One item for each separate thing to do, in the order they were said. Things bought or done in one go stay one item: "buy milk and eggs" is one.
+- A test, a meeting or something that is due on a day is an item too: "I have a math test on Thursday and I have to study tomorrow" is two items, "Math test" and "Study for the math test".
 - Leave out filler and talk around it: um, like, okay so, you know, I need to, remind me to, that's it.
 - If they correct themselves, only the last version counts: "on Tuesday, no wait, Wednesday" is Wednesday.
 - Keep their own words, names and numbers. Start with a capital letter, no full stop at the end. When the rest makes the right word obvious, fix a word the phone heard wrong. Add nothing that wasn't said.

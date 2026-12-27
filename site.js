@@ -1,9 +1,9 @@
 // On every page: the menu, the header's colour, and the App Store link.
-const APP_STORE = ''; // The App Store link goes here. Until then "Open the App Store" says that the link is missing.
+const APP_STORE = ''; // The App Store link goes here. Until then the buttons say that the app opens there soon.
 (function () {
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], head = $('header'), btn = $('#menuBtn'), menu = $('#menu');
   if (APP_STORE) for (const a of $$('a.store')) a.href = APP_STORE;
-  else for (const a of $$('a.store')) a.onclick = e => { e.preventDefault(); $('#told2').textContent = 'This is a preview of the site. The App Store link isn’t connected yet.'; };
+  else for (const a of $$('a.store')) a.onclick = e => { e.preventDefault(); (a.parentNode.querySelector('.storenote') || a.closest('section').querySelector('.storenote')).textContent = 'The app opens on the App Store soon.'; };
   const open = on => { menu.hidden = !on; btn.setAttribute('aria-expanded', on); document.documentElement.classList.toggle('menu', on); for (const e of $$('main,body>footer')) e.inert = on; if (on) menu.querySelector('a').focus({ preventScroll: true }); };
   btn.onclick = () => open(menu.hidden);
   menu.onclick = e => { if (e.target.closest('a')) open(false); };

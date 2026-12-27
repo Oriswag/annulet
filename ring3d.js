@@ -2,7 +2,7 @@
 // Units are millimetres. The same shape as in the app.
 window.Ring3D = function (canvas) {
   if (!window.THREE) return null;
-  const T = THREE;
+  const T = THREE, parts = AnnuletParts(T); // the front of the ring is drawn in parts3d.js, the same one as in the pictures and the box
   const touch = matchMedia('(hover:none) and (pointer:coarse)').matches; // a phone keeps one size of picture: making a new one while it scrolls is a visible hitch
   const OUT = 11.4, IN = 9.35, H = 7;
   const FINISH = {
@@ -19,25 +19,8 @@ window.Ring3D = function (canvas) {
   const camera = new T.PerspectiveCamera(24, 1, 1, 300);
   camera.position.z = DIST;
 
-  // A photo studio: dark room, a big soft light on top, tall strips at the sides.
-  const studio = new T.Scene();
-  const light = (w, h, x, y, z, v, tint = 0xffffff) => {
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(tint).multiplyScalar(v), side: T.DoubleSide }));
-    m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m);
-  };
-  studio.add(new T.Mesh(new T.SphereGeometry(60, 32, 16), new T.MeshBasicMaterial({ color: 0x08080a, side: T.BackSide })));
-  light(26, 14, 0, 26, 6, 9);
-  light(5, 34, -26, 4, 8, 11);
-  light(3, 30, 27, 2, 10, 13);
-  for (let i = 0; i < 7; i++) light(46 - i * 4, 4.2, 0, -7 - i * 3.4, 30 - i * 2.4, [.35, .7, 1.2, 1.9, 2.6, 2.2, 1.2][i]); // soft front fill, so the band never goes black
-  light(11, 24, -19, -16, 22, 5.5); light(5, 26, 11, -19, 26, 9); light(8, 20, 27, -13, 12, 5); // chrome needs bright and dark side by side
-  light(30, 9, -2, -29, 12, 3.4); light(24, 8, 2, -31, 3, 5); light(5, 18, -17, -27, 6, 9); // what the front sees when the ring leans back
-  light(16, 9, -8, 7, 34, 2.4);
-  light(5, 12, 13, 4, 32, 1.6);
-  light(12, 12, 14, 12, -24, 3);
-  light(1.6, 20, -20, -4, -20, 3, 0xffe9bd);
   const pm = new T.PMREMGenerator(renderer);
-  scene.environment = pm.fromScene(studio, .035).texture;
+  scene.environment = pm.fromScene(parts.studio(), .035).texture;
 
   const tilt = new T.Group(), spin = new T.Group();
   tilt.add(spin); scene.add(tilt);
@@ -60,17 +43,8 @@ window.Ring3D = function (canvas) {
   spin.add(new T.Mesh(new T.LatheGeometry(inner, 200), innerMat));
 
   // Touch window on the outside.
-  const paint = (fn, w = 1024, h = 860) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
-  const plus = (g, w, h) => { const x = w * .67, y = h * .5, L = h * .235, k = h * .042; g.beginPath(); g.roundRect(x - L, y - k, 2 * L, 2 * k, k); g.roundRect(x - k, y - L, 2 * k, 2 * L, k); g.fill(); };
-  const face = paint((g, w, h) => {
-    g.fillStyle = '#08080a'; g.beginPath(); g.roundRect(6, 6, w - 12, h - 12, 96); g.fill();
-    g.strokeStyle = '#3a3b40'; g.lineWidth = 7; g.stroke();
-    g.fillStyle = '#e9e9ec'; plus(g, w, h);
-    g.fillStyle = '#8b8c92'; for (const y of [.3, .7]) { g.beginPath(); g.roundRect(w * .1, h * y - 34, 40, 68, 14); g.fill(); }
-  });
-  const glow = paint((g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 90; plus(g, w, h); plus(g, w, h); });
-  const A = .5, touchMat = new T.MeshPhysicalMaterial({ map: face, transparent: true, roughness: .16, metalness: 0, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: .4, emissive: 0xe9bf59, emissiveMap: glow, emissiveIntensity: 0 });
-  spin.add(new T.Mesh(new T.CylinderGeometry(OUT + .02, OUT + .02, 4.75, 48, 1, true, -A / 2, A), touchMat));
+  const touchMat = new T.MeshPhysicalMaterial({ map: parts.face(), transparent: true, roughness: .16, metalness: 0, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: .4, emissive: 0xe9bf59, emissiveMap: parts.glow(), emissiveIntensity: 0 });
+  spin.add(new T.Mesh(parts.windowShape(OUT + .02), touchMat));
 
   // Microphone pinhole.
   const pin = new T.Mesh(new T.CircleGeometry(.24, 24), new T.MeshBasicMaterial({ color: 0x050506 }));
@@ -88,12 +62,12 @@ window.Ring3D = function (canvas) {
     }
     spin.add(g);
   };
-  bump(Math.PI, 1.28, [[0, 0, 0x8f959c, .5]]);
+  const eyeMat = new T.MeshPhysicalMaterial({ map: parts.eye(), roughness: .22, clearcoat: 1, envMapIntensity: .5 }), eye = new T.Mesh(new T.CircleGeometry(1.5, 48), eyeMat); eye.position.z = -IN + .14; spin.add(eye); // the white round sensor
   bump(Math.PI - .3, .92, [[0, .36, 0x5dffa0, .2], [0, -.36, 0x5dffa0, .2]]);
   bump(Math.PI + .3, .92, [[0, .36, 0x5dffa0, .2], [0, -.36, 0xff5a52, .2]]);
 
   // Pose: x and y are pixels from the middle of the canvas, d is the ring's width in pixels, light 0 to 1.
-  const cur = { x: 0, y: 0, d: 200, rx: .5, ry: 0, rz: 0, press: 0, led: .1, light: 0, lift: 0, box: 0, lid: 0 }, goal = { ...cur }, vel = {};
+  const cur = { x: 0, y: 0, d: 200, rx: .5, ry: 0, rz: 0, press: 0, led: .1, light: 0 }, goal = { ...cur }, vel = {};
   for (const k in cur) vel[k] = 0;
   let W = 1, H1 = 1, dirty = true, beat = 1, fine = false;
   const want = { color: new T.Color(), rough: .13, coat: 0 };
@@ -105,7 +79,7 @@ window.Ring3D = function (canvas) {
     renderer.setSize(W, H1, false); camera.aspect = W / H1; camera.updateProjectionMatrix(); dirty = true;
   }
   // Flat things that live in the same space as the ring, so its front really covers them and its back does not.
-  const flat = []; let box3d = null;
+  const flat = [];
   const put = (m, x, y, w, h, o, z = 0) => { const u = perPx(); m.visible = o > .004; m.position.set(x * u, -y * u, z * u); m.scale.set(w * u, h * u, 1); m.material.opacity = o; dirty = true; };
   const api = {
     cur, goal, get W() { return W; }, get H() { return H1; },
@@ -150,37 +124,6 @@ window.Ring3D = function (canvas) {
         warm(rest = () => true) { const next = i => { if (i >= urls.length) return; if (!rest()) { setTimeout(next, 150, i); return; } if (tex[i]) return next(i + 1); new T.ImageLoader().load(urls[i], async im => { try { await im.decode(); } catch (e) { } if (!tex[i]) { const t = tex[i] = crisp(new T.Texture(im)); t.needsUpdate = true; renderer.initTexture(t); dirty = true; } setTimeout(next, 120, i + 1); }); };
           const was = g.visible; show(a, 0); show(b, 1); g.visible = true; renderer.compile(scene, camera); g.visible = was; next(0); }, put(x, y, w, ry, rx, i, f, on) { g.visible = on; if (fine !== on) { fine = on; if (!touch) size(); } dirty = true; if (!on) return; const u = perPx() * (DIST - Z) / DIST; show(a, i); show(b, Math.min(urls.length - 1, i + 1)); b.material.opacity = f; b.visible = f > .004; g.position.set(x * u, -y * u, Z); g.scale.setScalar(w * u); g.rotation.set(rx, ry, 0); } };
     },
-    /** The charging case: a round base with a post, and a see-through lid. After this, three more things can be posed:
-        box 0 to 1 (the case comes up from below), lift (how high the ring floats over the post, in mm), lid (0 open, 1 closed). */
-    withCase() {
-      const g = new T.Group(), R = 18.4, TOP = -3.9, LOW = -17, HI = 8; tilt.add(g); g.visible = false;
-      const turnOf = (prof, mat, n = 160) => { const m = new T.Mesh(new T.LatheGeometry(prof.map(p => new T.Vector2(...p)), n), mat); return m; };
-      const round = (cx, cy, rad, a0, a1, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)]; }), P = Math.PI;
-      const satin = new T.MeshPhysicalMaterial({ color: 0x1b1c1f, metalness: .35, roughness: .36, clearcoat: .55, clearcoatRoughness: .3, envMapIntensity: .8 });
-      const soft = new T.MeshPhysicalMaterial({ color: 0x0c0c0e, metalness: 0, roughness: .62, envMapIntensity: .7 });
-      const base = new T.Group(); g.add(base);
-      base.add(turnOf([[0, LOW], ...round(R - 3.6, LOW + 3.6, 3.6, -P / 2, 0, 16), ...round(R - .7, TOP - .1, .7, 0, P / 2), [R - 1.5, TOP + .6]], satin));
-      base.add(turnOf([[R - 1.5, TOP + .6], [R - 1.9, TOP], [8.6, TOP - .5], [0, TOP - .5]], soft));
-      base.add(turnOf([[8.7, TOP - .5], [8.35, TOP + .2], [8.2, 1.6], ...round(7.2, 1.8, 1, 0, P / 2), [0, 2.95]], satin)); // the post
-      for (const a of [-.16, .16]) { const c = new T.Mesh(new T.SphereGeometry(.5, 20, 14), new T.MeshPhysicalMaterial({ color: 0xe9bf59, metalness: 1, roughness: .2 })); c.position.set(Math.sin(P + a) * 8.25, 0, Math.cos(P + a) * 8.25); base.add(c); } // the two contacts
-      const lampMat = new T.MeshBasicMaterial({ color: 0xe9bf59, toneMapped: false, transparent: true });
-      const lamp = new T.Mesh(new T.CylinderGeometry(R + .03, R + .03, .62, 24, 1, true, -.075, .15), lampMat); lamp.position.y = -9.2; base.add(lamp);
-      const lid = new T.Group(); lid.position.set(0, TOP + .7, -R + .3); g.add(lid);
-      const glassMat = new T.MeshPhysicalMaterial({ color: 0x1a1b1e, metalness: 0, roughness: .06, clearcoat: 1, clearcoatRoughness: .03, transparent: true, opacity: .22, side: T.DoubleSide, depthWrite: false, envMapIntensity: 1.7 });
-      const h = HI - TOP - .7, shell = turnOf([[0, h], ...round(R - 5, h - 5, 5, P / 2, 0, 20), [R, 0]], glassMat); shell.position.z = R - .3; shell.renderOrder = 6; lid.add(shell);
-      const rim = new T.Mesh(new T.TorusGeometry(R - .15, .26, 12, 160), satin); rim.rotation.x = P / 2; rim.position.z = R - .3; lid.add(rim);
-      const pinG = new T.Mesh(new T.CapsuleGeometry(1.05, 7, 8, 24), satin); pinG.rotation.z = P / 2; pinG.position.set(0, TOP + .3, -R - .2); g.add(pinG); // the hinge
-      const dark = (rad, y, o) => { const m = new T.Mesh(new T.PlaneGeometry(rad * 2, rad * 2), new T.MeshBasicMaterial({ map: paint((c, w) => { const k = c.createRadialGradient(w / 2, w / 2, w * .2, w / 2, w / 2, w / 2); k.addColorStop(0, `rgba(0,0,0,${o})`); k.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = k; c.fillRect(0, 0, w, w); }, 256, 256), transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -P / 2; m.position.y = y; g.add(m); return m; };
-      dark(27, LOW - .1, .75); const under = dark(15.5, TOP + .12, .8);
-      box3d = () => {
-        const b = cur.box; g.visible = b > .01; spin.position.y = cur.lift; if (!g.visible) return;
-        g.position.y = -(1 - b) * 75; lid.rotation.x = -(1 - Math.min(1, Math.max(0, cur.lid))) * 1.86;
-        under.material.opacity = Math.max(0, 1 - Math.abs(cur.lift) / 16);
-        lampMat.opacity = .12 + .88 * Math.min(1, Math.max(0, cur.led)) * beat;
-        const L = Math.max(0, cur.light); satin.envMapIntensity = .8 * L; glassMat.envMapIntensity = 1.7 * L; soft.envMapIntensity = .7 * L;
-      };
-      dirty = true;
-    },
     /** Where a part of the ring is on the screen, in pixels from the middle. */
     at(part) {
       const v = { touch: [0, 0, OUT], mic: [Math.sin(-.78) * OUT, 0, Math.cos(-.78) * OUT], lights: [0, 0, -IN] }[part];
@@ -202,9 +145,9 @@ window.Ring3D = function (canvas) {
       const u = perPx();
       tilt.position.set(cur.x * u, -cur.y * u, 0);
       tilt.scale.setScalar(Math.max(.01, cur.d) * u / (2 * OUT) * (1 - .03 * cur.press));
-      tilt.rotation.set(cur.rx, 0, cur.rz); spin.rotation.y = cur.ry; if (box3d) box3d();
+      tilt.rotation.set(cur.rx, 0, cur.rz); spin.rotation.y = cur.ry;
       const L = Math.max(0, cur.light);
-      metal.envMapIntensity = 1.15 * L; innerMat.envMapIntensity = L; touchMat.envMapIntensity = .4 * L;
+      metal.envMapIntensity = 1.15 * L; innerMat.envMapIntensity = L; touchMat.envMapIntensity = .4 * L; eyeMat.envMapIntensity = .5 * L; eyeMat.color.setScalar(.9 * Math.min(1, L));
       touchMat.color.setScalar(.25 + .75 * Math.min(1, L));
       touchMat.emissiveIntensity = Math.max(0, cur.press) * 2.4;
       for (const l of leds) l.m.material.color.copy(l.base).multiplyScalar(.08 + Math.max(0, cur.led) * beat);

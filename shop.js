@@ -7,11 +7,11 @@ const CHECKOUT = /(^|\.)getannulet\.com$|\.workers\.dev$/.test(location.hostname
   // A row where one thing is chosen: click, or the arrow keys.
   const choose = (all, on) => all.forEach((b, i) => { b.onclick = () => on(b); b.onkeydown = e => { const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (k) { e.preventDefault(); const n = all[(i + k + all.length) % all.length]; n.focus(); on(n); } }; });
   const mark = (all, b) => all.forEach(o => { o.setAttribute('aria-checked', o === b); o.tabIndex = o === b ? 0 : -1; });
-  const sw = $$('.opts .sw button'), sizes = $$('.sizes button'), views = $$('.views button');
+  const sw = $$('.opts .sw button'), sizes = $$('.sizes button');
 
   // Colour: every picture changes with it
-  let ring = null;
-  const paint = b => { mark(sw, b); order.c = b.dataset.c; $('#cname').textContent = NAME[order.c]; for (const i of $$('img[data-shot]')) { i.src = `assets/shop/${i.dataset.shot}-${order.c}.webp`; if (i.alt) i.alt = i.alt.replace(/silver|black|gold/, order.c); } if (ring) ring.finish(order.c); };
+  let ring = null, open3 = null;
+  const paint = b => { mark(sw, b); order.c = b.dataset.c; $('#cname').textContent = NAME[order.c]; for (const i of $$('img[data-shot]')) { i.src = `assets/shop/${i.dataset.shot}-${order.c}.webp`; if (i.alt) i.alt = i.alt.replace(/silver|black|gold/, order.c); } if (ring) ring.finish(order.c); if (open3) open3.finish(order.c); };
   const fit = n => { mark(sizes, sizes.find(b => b.dataset.n === String(n))); order.size = n; $('#sname').textContent = n; $('.sizes').classList.remove('ask'); told.textContent = ''; };
   choose(sw, paint); choose(sizes, b => fit(+b.dataset.n));
   const want = new URLSearchParams(location.search).get('c'), first = sw.find(b => b.dataset.c === want); if (first) paint(first);
@@ -68,8 +68,7 @@ const CHECKOUT = /(^|\.)getannulet\.com$|\.workers\.dev$/.test(location.hostname
   use.onclick = () => { fit(found); $('#buy').scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); };
 
   // The 3D ring is made when you get to it
-  const box = $('#look'), hand = { x: 0, y: .35, v: 0 }; let inCase = false, begun = false;
-  choose(views, b => { mark(views, b); inCase = b.dataset.v === 'case'; });
+  const box = $('#look'), hand = { x: 0, y: .35, v: 0 }; let begun = false;
   box.onpointerdown = e => { box.setPointerCapture(e.pointerId); hand.on = true; hand.px = e.clientX; hand.py = e.clientY; };
   box.onpointermove = e => { if (!hand.on) return; hand.v = (e.clientX - hand.px) * .011; hand.y += hand.v; if (e.pointerType === 'mouse') hand.x = clamp(hand.x + (e.clientY - hand.py) * .007, -.5, .7); hand.px = e.clientX; hand.py = e.clientY; };
   box.onpointerup = box.onpointercancel = () => hand.on = false;
@@ -77,17 +76,38 @@ const CHECKOUT = /(^|\.)getannulet\.com$|\.workers\.dev$/.test(location.hostname
     if (begun) return; begun = true;
     document.fonts.ready.then(() => {
       try { ring = Ring3D($('#gl')); } catch (e) { } if (!ring) { box.textContent = 'Your browser can’t show 3D.'; return; }
-      ring.withCase(); ring.finish(order.c, true); let onA = true, last = performance.now(), fresh = true;
+      ring.finish(order.c, true); let onA = true, last = performance.now(), fresh = true;
       new IntersectionObserver(l => onA = l[0].isIntersecting, { root: null }).observe(box);
       (function frame(now) {
         requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - last) / 1000)) || .016; last = now; if (!onA) return;
-        if (!hand.on) { hand.y += hand.v + (still ? 0 : dt * (inCase ? .16 : .3)); hand.v *= Math.pow(.05, dt); hand.x *= Math.pow(.3, dt); }
-        const c = ring.cur, m = Math.min(box.clientWidth, box.clientHeight), high = c.lift > 11;
-        // Into the case: the case comes up, then the ring sinks onto the post. Out of it: the other way round.
-        const g = inCase ? { box: 1, lift: c.box > .9 ? 0 : 17 } : c.box < .1 ? { box: 0, lift: 0 } : { box: high || c.box < .9 ? 0 : 1, lift: 17 };
-        if (still) { g.box = +inCase; g.lift = 0; }
-        ring.to({ x: 0, y: inCase ? m * .008 : -m * .03, d: m * (inCase ? .27 : .6), rx: (inCase ? .44 : .52) + hand.x, ry: hand.y, rz: inCase ? 0 : -.14, led: inCase ? 1 : .4, light: 1, press: 0, lid: 0, ...g }, fresh || (still && c.box !== g.box)); fresh = false; ring.step(dt);
+        if (!hand.on) { hand.y += hand.v + (still ? 0 : dt * .3); hand.v *= Math.pow(.05, dt); hand.x *= Math.pow(.3, dt); }
+        const m = Math.min(box.clientWidth, box.clientHeight);
+        ring.to({ x: 0, y: 0, d: m * .62, rx: .52 + hand.x, ry: hand.y, rz: -.14, led: .4, light: 1, press: 0 }, fresh); fresh = false; ring.step(dt);
       })(last);
     });
   }
+
+  // The box: a tap or the button does the next thing, dragging turns what you hold, holding the ring lights it up
+  const stage = $('#stage3'), next = $('#nextb'), again = $('#backb'), say = $('#say3');
+  const STEP = [['The box', 'Tap it, or lift the lid.', 'Lift the lid'], ['The charging case', 'Your ring is inside.', 'Open the case'], ['Your ring', 'Charging on its post. 2 hours, and it’s full.', 'Take the ring'], ['Yours', 'Drag to turn it. Hold it, and it listens.', 'Put it all back']];
+  let on3 = 0, hold3 = null, timer = 0, saw = false, made = false;
+  const tell = () => { const [a, b, c] = STEP[on3]; say.innerHTML = `<b>${a}</b><span>${b}</span>`; next.textContent = c; again.hidden = on3 === 0 || on3 === 3; stage.dataset.step = on3; };
+  const goTo = n => { on3 = (n + 4) % 4; tell(); if (open3) open3.go(on3, still); };
+  next.onclick = () => goTo(on3 + 1); again.onclick = () => goTo(on3 - 1);
+  const area = $('#area3');
+  area.onpointerdown = e => { if (e.button) return; area.setPointerCapture(e.pointerId); hold3 = { x: e.clientX, y: e.clientY, far: 0 }; if (on3 === 3) timer = setTimeout(() => open3 && open3.glow(true), 160); };
+  area.onpointermove = e => { if (!hold3) return; const d = e.clientX - hold3.x; hold3.far += Math.abs(d) + Math.abs(e.clientY - hold3.y); hold3.x = e.clientX; hold3.y = e.clientY; if (open3 && hold3.far > 5) open3.turn(d * .009); };
+  const free = tap => { clearTimeout(timer); if (open3) open3.glow(false); if (tap && hold3 && hold3.far < 6 && on3 < 3) goTo(on3 + 1); hold3 = null; };
+  area.onpointerup = () => free(true); area.onpointercancel = () => free(false); area.oncontextmenu = e => e.preventDefault();
+  tell();
+  new IntersectionObserver(l => { saw = l[0].isIntersecting; if (saw && !made) { made = true; document.fonts.ready.then(() => {
+    try { open3 = Box3D($('#gl2')); } catch (e) { } if (!open3) { stage.classList.add('flat'); return; }
+    open3.finish(order.c); open3.go(on3, true); let last = performance.now();
+    (function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - last) / 1000)) || .016; last = now; if (saw) open3.step(dt, !!hold3, !still); })(last);
+  }); } }, { rootMargin: '300px 0px' }).observe(stage);
+
+  // The app: choose a part, see its screen
+  const parts = $$('.inapp [role=tab]'), screens = $$('.inapp .phone img');
+  const part = b => { parts.forEach(o => { o.setAttribute('aria-selected', o === b); o.tabIndex = o === b ? 0 : -1; }); screens.forEach(s => { const y = s.dataset.s === b.dataset.s; s.classList.toggle('on', y); s.setAttribute('aria-hidden', !y); }); $('#apptext').textContent = b.dataset.d; };
+  choose(parts, part);
 })();

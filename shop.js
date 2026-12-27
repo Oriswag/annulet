@@ -38,12 +38,23 @@ const CHECKOUT = /(^|\.)getannulet\.com$|\.workers\.dev$/.test(location.hostname
   };
   const add = () => { if (ready()) { Store.add(order.c, order.size, order.q); many(1); show(); } };
   $('#addb').onclick = $('#quickb').onclick = add;
-  $('#payb').onclick = async e => {
-    if (!CHECKOUT) { note.textContent = 'This is a preview of the site, so paying isn’t connected yet.'; return; }
-    const b = e.currentTarget; b.disabled = true; note.textContent = 'Opening the payment page.';
-    try { const r = await fetch(CHECKOUT, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ country: Store.land, items: Store.cart }) }), d = await r.json(); if (!r.ok || !d.url) throw d; location.href = d.url; }
-    catch (x) { note.textContent = x.show ? x.error : 'The payment page didn’t open. Check your internet and try again.'; b.disabled = false; }
+  let paying = false;
+  const going = on => {
+    const b = $('#payb'); paying = on; b.classList.toggle('going', on && !still); b.setAttribute('aria-busy', on);
+    if (on) b.setAttribute('aria-label', 'Opening the payment page'); else b.removeAttribute('aria-label');
+    if (still) b.querySelector('span').textContent = on ? 'One moment' : 'Go to payment';
   };
+  $('#payb').onclick = async () => {
+    if (!CHECKOUT) { note.textContent = 'This is a preview of the site, so paying isn’t connected yet.'; return; }
+    if (paying) return;
+    going(true); note.textContent = '';
+    // At least this long, so the ring closes and goes around once instead of flickering.
+    const turn = new Promise(r => setTimeout(r, still ? 0 : 1300));
+    try { const r = await fetch(CHECKOUT, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ country: Store.land, items: Store.cart }) }), d = await r.json(); if (!r.ok || !d.url) throw d; await turn; location.href = d.url; }
+    catch (x) { note.textContent = x.show ? x.error : 'The payment page didn’t open. Check your internet and try again.'; going(false); }
+  };
+  // Back from the payment page: the button is a button again.
+  addEventListener('pageshow', e => { if (e.persisted) going(false); });
   // On a phone the button stays at the bottom while the real one is out of sight
   new IntersectionObserver(l => { const r = l[0]; $('#quick').classList.toggle('on', !r.isIntersecting && r.boundingClientRect.top < 0); }).observe($('#addb'));
 

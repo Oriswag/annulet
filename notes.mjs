@@ -40,7 +40,7 @@ const SCHEMA = {
         type: "object", additionalProperties: false, required: ["name", "day", "time", "who"],
         properties: {
           name: { type: "string", description: "2 to 7 words, starting with what to do" },
-          day: { type: ["string", "null"], description: "YYYY-MM-DD if a day was said, else null" },
+          day: { type: ["string", "null"], description: "The day as it was said, in English: today, tomorrow, a weekday like Tuesday, next and a weekday like next Tuesday, or YYYY-MM-DD if a date was said. Else null" },
           time: { type: ["string", "null"], description: "HH:MM, 24 hours, if a time was said, else null" },
           who: { type: ["string", "null"], description: "Who said to do it, like Mr. Robinson, if the name was said, else null" }
         }
@@ -54,7 +54,7 @@ function system(language) {
 
 The transcript was written by a phone, so some words are wrong. When the subject makes the right word obvious, use it. When a fact, name or number is unclear, leave it out. Use only what is in the transcript and add no facts of your own.
 
-A task is something the listener has to do afterwards, like homework, a test to study for or something they agreed to. Things done during the class, general advice and other people's jobs are not tasks. Look the day up in the list of days, never count it yourself. If no day was said, the day is null.
+A task is something the listener has to do afterwards, like homework, a test to study for or something they agreed to. Things done during the class, general advice and other people's jobs are not tasks. For the day of a task, give the word that was said, like Tuesday or tomorrow, and never turn it into a date yourself. If no day was said, the day is null.
 
 Write in plain, simple words in ${language === "zh" ? "Simplified Chinese" : "English"}. Use no markdown.
 
@@ -78,11 +78,24 @@ async function mayGoOn(store, phone, today) {
   return true
 }
 
+const WEEK = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
+/** "Tuesday" becomes the first Tuesday after the recording. The model only says the word, because models count days wrong. */
+export function dayOf(said, at) {
+  const w = typeof said === "string" ? said.trim().toLowerCase() : "", from = Date.parse(at?.slice(0, 10)), on = n => new Date(from + n * 864e5).toISOString().slice(0, 10)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(w)) return !Number.isNaN(Date.parse(w)) && new Date(w).toISOString().startsWith(w) ? w : null
+  if (Number.isNaN(from)) return null
+  if (w === "today" || w === "tonight") return on(0)
+  if (w === "tomorrow") return on(1)
+  const m = w.match(/^(?:(next|this|on|by) )?([a-z]+)$/), to = WEEK.indexOf(m?.[2]); if (to < 0) return null
+  const now = new Date(from).getUTCDay()
+  if (m[1] === "next") return on(7 - (now + 6) % 7 + (to + 6) % 7) // in the week after this one, weeks start on Monday
+  return on((to - now + 6) % 7 + 1)
+}
+
 /** Throws away anything that isn't shaped right. */
-export function clean(n) {
+export function clean(n, at) {
   const text = (s, most) => (typeof s === "string" ? s.trim().slice(0, most) : "")
   const list = a => (Array.isArray(a) ? a : [])
-  const realDay = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) && new Date(d).toISOString().startsWith(d)
   return {
     title: text(n?.title, 80), short: text(n?.short, 600),
     points: list(n?.points).map(p => text(p, 400)).filter(Boolean).slice(0, 10),
@@ -90,7 +103,7 @@ export function clean(n) {
       title: text(p?.title, 60), lines: list(p?.lines).map(l => ({ word: text(l?.word, 60), text: text(l?.text, 400) })).filter(l => l.word && l.text).slice(0, 8)
     })).filter(p => p.title && p.lines.length).slice(0, 6),
     tasks: list(n?.tasks).map(t => {
-      const day = realDay(t?.day) ? t.day : null
+      const day = dayOf(t?.day, at)
       return { name: text(t?.name, 120), day, time: day && /^([01]\d|2[0-3]):[0-5]\d$/.test(t?.time) ? t.time : null, who: text(t?.who, 60) || null }
     }).filter(t => t.name).slice(0, 10)
   }
@@ -99,22 +112,16 @@ export function clean(n) {
 /** The answer as text. Cloudflare's models answer in one of two shapes. */
 const words = m => m?.choices?.[0]?.message?.content ?? m?.response
 /** Finds the notes, also when the model wrote something around them. */
-export function read(answer) {
-  if (answer && typeof answer === "object") return clean(answer)
+export function read(answer, at) {
+  if (answer && typeof answer === "object") return clean(answer, at)
   const s = String(answer ?? ""), from = s.indexOf("{"), to = s.lastIndexOf("}")
   if (from < 0 || to < from) return null
-  try { return clean(JSON.parse(s.slice(from, to + 1))) } catch { return null }
-}
-
-/** The next two weeks with their dates. Models count days wrong, so they get to look them up. */
-export function days(at) {
-  const from = Date.parse(at.slice(0, 10)), name = d => new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(d)
-  return Array.from({ length: 14 }, (_, i) => new Date(from + (i + 1) * 864e5)).map((d, i) => `${i === 0 ? "tomorrow, " : ""}${name(d)}${i > 6 ? " after next" : ""}: ${d.toISOString().slice(0, 10)}`).join("\n")
+  try { return clean(JSON.parse(s.slice(from, to + 1)), at) } catch { return null }
 }
 
 async function ask(env, { text, at, language }) {
   const question = {
-    messages: [{ role: "system", content: system(language) }, { role: "user", content: `Recorded on ${at}.\n\nThe days after that:\n${days(at)}\n\n<transcript>\n${text}\n</transcript>` }],
+    messages: [{ role: "system", content: system(language) }, { role: "user", content: `Recorded on ${at}.\n\n<transcript>\n${text}\n</transcript>` }],
     max_completion_tokens: 6000, temperature: 0.2, chat_template_kwargs: { enable_thinking: false },
     response_format: { type: "json_schema", json_schema: { name: "notes", schema: SCHEMA } }
   }
@@ -122,7 +129,7 @@ async function ask(env, { text, at, language }) {
   const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error("late")), 80_000) })
   const m = await Promise.race([env.AI.run(MODEL, question), late]).finally(() => clearTimeout(timer))
   if (m?.choices?.[0]?.finish_reason === "length") { console.log("cut off"); return null }
-  const notes = read(words(m))
+  const notes = read(words(m), at)
   if (!notes) console.log("answer unreadable")
   return notes
 }

@@ -45,8 +45,17 @@ async function pay(request, env) {
 }
 
 export default {
-  fetch(request, env) {
-    if (new URL(request.url).pathname !== '/checkout') return env.ASSETS.fetch(request)
+  async fetch(request, env) {
+    const u = new URL(request.url), real = /(^|\.)getannulet\.com$/.test(u.hostname)
+    // One address, always the secure one: http and www go to https://getannulet.com
+    if (real && (u.protocol === 'http:' || u.hostname !== 'getannulet.com')) return Response.redirect('https://getannulet.com' + u.pathname + u.search, 301)
+    if (u.pathname !== '/checkout') {
+      const page = await env.ASSETS.fetch(request), r = new Response(page.body, page)
+      r.headers.set('x-content-type-options', 'nosniff'); r.headers.set('referrer-policy', 'strict-origin-when-cross-origin')
+      if (real) r.headers.set('strict-transport-security', 'max-age=15552000') // the browser remembers to use the secure address for half a year
+      else r.headers.set('x-robots-tag', 'noindex') // the testing address stays out of Google
+      return r
+    }
     return request.method === 'POST' ? pay(request, env) : say({ error: 'Only a cart can go here' }, 405)
   }
 }

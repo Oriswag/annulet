@@ -396,14 +396,14 @@
   };
 
   // The app: a phone that turns to its next page.
-  const tabs = $$('.app .tabs li'), phone = ring.phone && ring.phone(tabs.map(li => `assets/app-${li.dataset.s}.jpg`)), plain = $('.plainphone'); let shown = -1, pick = 0;
+  const tabs = $$('.app .tabs li'), phone = ring.phone && ring.phone(tabs.map(li => `assets/app-${li.dataset.s}.webp`)), plain = $('.plainphone'); let shown = -1, pick = 0;
   tabs.forEach((li, i) => li.onclick = () => { pick = i; if (!still) { const o = list.find(o => o.name === 'app'); scrollTo({ top: o.top + (o.end - o.top) * (i + .35) / tabs.length }); } });
   sc.app = {
     near: true, // it scrolls with its part, so it moves until it is out of sight
     pose: (p, s, t) => ({ x: s.x + s.w * .62, y: s.y + s.h * .39, d: s.w * .5, rx: .5, ry: p * 4 - 1, rz: -.22, led: .15, light: 1 }),
     tick(p, w, dt, t) {
       const s = S.app, n = tabs.length, v = still ? pick : Math.min(n - 1, p * n), i = Math.floor(v), f = i < n - 1 ? io(part(v - i, .72, 1)) : 0, now = f > .5 ? i + 1 : i;
-      if (now !== shown) { shown = now; tabs.forEach((li, k) => li.classList.toggle('on', k === now)); if (!phone) plain.src = `assets/app-${tabs[now].dataset.s}.jpg`; }
+      if (now !== shown) { shown = now; tabs.forEach((li, k) => li.classList.toggle('on', k === now)); if (!phone) plain.src = `assets/app-${tabs[now].dataset.s}.webp`; }
       if (!phone) return; const o = list.find(o => o.name === 'app'), come = still ? 0 : (o.top - y) / VH, up = come > 0 ? come : Math.min(0, (o.end - y) / VH), swing = Math.sin(f * Math.PI);
       phone.put(s.x, s.y + up * VH * (up > 0 ? 1.25 : 1), s.w * (1 - swing * .05), -.2 + (still ? 0 : .025 * Math.sin(t * .6)) + swing * .75 + p * .12, .03 + cl(up, 0, 1) * .7, i, f, still ? w > 0 : Math.abs(up) < 1.1);
     }

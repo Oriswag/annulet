@@ -44,7 +44,13 @@ async function pay(request, env) {
     f.set(`line_items[${i}][price_data][unit_amount]`, cents(p.price))
     f.set(`line_items[${i}][price_data][product_data][name]`, `Annulet smart ring, ${COLOUR[it.c]}, size ${it.n}`)
   })
-  const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/x-www-form-urlencoded' }, body: f })
+  // The payment page in our own look, with a picture of the chosen ring. If Stripe refuses any of it, the plain page opens instead: selling comes first.
+  const nice = new URLSearchParams(f), pics = 'https://getannulet.com/assets/'
+  items.forEach((it, i) => { nice.set(`line_items[${i}][price_data][product_data][images][0]`, `${pics}shop/pay-${it.c}.jpg`); nice.set(`line_items[${i}][price_data][product_data][description]`, 'With its charging case and the app') })
+  for (const [k, v] of Object.entries({ display_name: 'Annulet', background_color: '#f4f4f6', button_color: '#131315', border_style: 'pill' })) nice.set(`branding_settings[${k}]`, v)
+  const ask = body => fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/x-www-form-urlencoded' }, body })
+  let r = await ask(nice)
+  if (r.status === 400) { console.error('Stripe refused the look', (await r.json().catch(() => ({})))?.error?.param); r = await ask(f) }
   if (!r.ok) { console.error('Stripe said no', r.status); return say({ error: 'No payment page' }, 502) }
   return say({ url: (await r.json()).url })
 }

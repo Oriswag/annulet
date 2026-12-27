@@ -11,8 +11,15 @@ const CHECKOUT = /(^|\.)getannulet\.com$|\.workers\.dev$/.test(location.hostname
 
   // Colour: every picture changes with it
   let ring = null, open3 = null;
-  const paint = b => { mark(sw, b); order.c = b.dataset.c; $('#cname').textContent = NAME[order.c]; for (const i of $$('img[data-shot]')) { i.src = `assets/shop/${i.dataset.shot}-${order.c}.webp`; if (i.alt) i.alt = i.alt.replace(/silver|black|gold/, order.c); } if (ring) ring.finish(order.c); if (open3) open3.finish(order.c); };
-  const fit = n => { mark(sizes, sizes.find(b => b.dataset.n === String(n))); order.size = n; $('#sname').textContent = n; $('.sizes').classList.remove('ask'); told.textContent = ''; };
+  // A picture that is already there waits until its new colour has arrived, so nothing goes white in between.
+  const dye = (i, c) => {
+    const to = `assets/shop/${i.dataset.shot}-${c}.webp`; if (i.alt) i.alt = i.alt.replace(/silver|black|gold/, c);
+    if (!i.complete || !i.naturalWidth) { i.src = to; return; }
+    const n = new Image(); n.src = to; const set = () => { if (order.c === c) i.src = to; }; n.decode().then(set, set);
+  };
+  const picked = () => { $('#pick').textContent = NAME[order.c] + (order.size ? ', size ' + order.size : ''); };
+  const paint = b => { mark(sw, b); order.c = b.dataset.c; $('#cname').textContent = NAME[order.c]; for (const i of $$('img[data-shot]')) dye(i, order.c); picked(); if (ring) ring.finish(order.c); if (open3) open3.finish(order.c); };
+  const fit = n => { mark(sizes, sizes.find(b => b.dataset.n === String(n))); order.size = n; $('#sname').textContent = n; $('.sizes').classList.remove('ask'); told.textContent = ''; picked(); };
   choose(sw, paint); choose(sizes, b => fit(+b.dataset.n));
   const want = new URLSearchParams(location.search).get('c'), first = sw.find(b => b.dataset.c === want); if (first) paint(first);
 
@@ -55,13 +62,16 @@ const CHECKOUT = /(^|\.)getannulet\.com$|\.workers\.dev$/.test(location.hostname
   };
   // Back from the payment page: the button is a button again.
   addEventListener('pageshow', e => { if (e.persisted) going(false); });
-  // On a phone the button stays at the bottom while the real one is out of sight
-  new IntersectionObserver(l => { const r = l[0]; $('#quick').classList.toggle('on', !r.isIntersecting && r.boundingClientRect.top < 0); }).observe($('#addb'));
+  // The buy bar stays at the bottom while the real button is out of sight
+  // It also steps aside while the box is in the middle of the screen: that one has its own buttons down there.
+  let past = false, atBox = false; const bar = () => $('#quick').classList.toggle('on', past && !atBox);
+  new IntersectionObserver(l => { const r = l.at(-1); past = !r.isIntersecting && r.boundingClientRect.top < 0; bar(); }).observe($('#addb'));
+  new IntersectionObserver(l => { atBox = l.at(-1).isIntersecting; bar(); }, { rootMargin: '0px 0px -15% 0px' }).observe($('#say3'));
 
   // Pictures: swipe, arrows or the small ones below
   const shots = $('#shots'), figs = $$('#shots figure'), thumbs = $$('.thumbs button'); let at = 0;
   const go = i => shots.scrollTo({ left: figs[(i + figs.length) % figs.length].offsetLeft, behavior: still ? 'auto' : 'smooth' });
-  const seen = i => { at = i; thumbs.forEach((b, n) => b.toggleAttribute('aria-current', n === i)); if (figs[i].id === 'turn') start(); };
+  const seen = i => { at = i; thumbs.forEach((b, n) => b.toggleAttribute('aria-current', n === i)); { const b = thumbs[i], r = b.parentNode; r.scrollTo({ left: b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' }); } if (figs[i].id === 'turn') start(); };
   thumbs.forEach((b, i) => b.onclick = () => go(i)); $('#prev').onclick = () => go(at - 1); $('#next').onclick = () => go(at + 1);
   let tick = false; shots.addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(() => { tick = false; const i = Math.round(shots.scrollLeft / shots.clientWidth); if (i !== at) seen(i); }); } }, { passive: true });
   addEventListener('resize', () => shots.scrollTo({ left: figs[at].offsetLeft, behavior: 'instant' }));
@@ -78,6 +88,14 @@ const CHECKOUT = /(^|\.)getannulet\.com$|\.workers\.dev$/.test(location.hostname
   mm.oninput = measure; measure();
   use.onclick = () => { fit(found); $('#buy').scrollIntoView({ behavior: still ? 'auto' : 'smooth' }); };
 
+  // The 3D parts are half a megabyte, so they only come when somebody gets near the box or opens the 3D picture.
+  let parts3 = null;
+  const three = () => parts3 ||= ['https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js', 'parts3d.js', 'ring3d.js', 'box3d.js'].reduce((p, src, n) => p.then(() => new Promise((ok, no) => {
+    const s = document.createElement('script'); if (!n) { s.integrity = 'sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O'; s.crossOrigin = 'anonymous'; }
+    s.onload = ok; s.onerror = no; s.src = src; document.head.append(s);
+  })), document.fonts.ready).catch(() => { parts3 = null; });
+  // Once the page itself is there and quiet, they are fetched ahead, so the box isn't empty when you scroll to it.
+  if (!navigator.connection?.saveData) addEventListener('load', () => setTimeout(() => (window.requestIdleCallback || (f => f()))(() => three()), 1500));
   // The 3D ring is made when you get to it
   const box = $('#look'), hand = { x: 0, y: .35, v: 0 }; let begun = false;
   box.onpointerdown = e => { box.setPointerCapture(e.pointerId); hand.on = true; hand.px = e.clientX; hand.py = e.clientY; };
@@ -85,7 +103,7 @@ const CHECKOUT = /(^|\.)getannulet\.com$|\.workers\.dev$/.test(location.hostname
   box.onpointerup = box.onpointercancel = () => hand.on = false;
   function start() {
     if (begun) return; begun = true;
-    document.fonts.ready.then(() => {
+    three().then(() => {
       try { ring = Ring3D($('#gl')); } catch (e) { } if (!ring) { box.textContent = 'Your browser can’t show 3D.'; return; }
       ring.finish(order.c, true); let onA = true, last = performance.now(), fresh = true;
       new IntersectionObserver(l => onA = l[0].isIntersecting, { root: null }).observe(box);
@@ -111,11 +129,11 @@ const CHECKOUT = /(^|\.)getannulet\.com$|\.workers\.dev$/.test(location.hostname
   const free = tap => { clearTimeout(timer); if (open3) open3.glow(false); if (tap && hold3 && hold3.far < 6 && on3 < 3) goTo(on3 + 1); hold3 = null; };
   area.onpointerup = () => free(true); area.onpointercancel = () => free(false); area.oncontextmenu = e => e.preventDefault();
   tell();
-  new IntersectionObserver(l => { saw = l[0].isIntersecting; if (saw && !made) { made = true; document.fonts.ready.then(() => {
+  new IntersectionObserver(l => { saw = l[0].isIntersecting; if (saw && !made) { made = true; three().then(() => {
     try { open3 = Box3D($('#gl2')); } catch (e) { } if (!open3) { stage.classList.add('flat'); return; }
-    open3.finish(order.c); open3.go(on3, true); let last = performance.now();
+    stage.classList.add('there'); open3.finish(order.c); open3.go(on3, true); let last = performance.now();
     (function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(0, (now - last) / 1000)) || .016; last = now; if (saw) open3.step(dt, !!hold3, !still); })(last);
-  }); } }, { rootMargin: '300px 0px' }).observe(stage);
+  }); } }, { rootMargin: '900px 0px' }).observe(stage);
 
   // The app: choose a part, see its screen
   const parts = $$('.inapp [role=tab]'), screens = $$('.inapp .phone img');

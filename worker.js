@@ -42,7 +42,7 @@ async function pay(request, env) {
     f.set(`line_items[${i}][quantity]`, it.q)
     f.set(`line_items[${i}][price_data][currency]`, currency)
     f.set(`line_items[${i}][price_data][unit_amount]`, cents(p.price))
-    f.set(`line_items[${i}][price_data][product_data][name]`, `Annulet ring, ${COLOUR[it.c]}, size ${it.n}`)
+    f.set(`line_items[${i}][price_data][product_data][name]`, `Annulet smart ring, ${COLOUR[it.c]}, size ${it.n}`)
   })
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/x-www-form-urlencoded' }, body: f })
   if (!r.ok) { console.error('Stripe said no', r.status); return say({ error: 'No payment page' }, 502) }

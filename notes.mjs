@@ -69,8 +69,10 @@ ${JSON.stringify(SCHEMA)}`
 // It never works out a date. It says "tomorrow", and the app looks up which day that is.
 const orNull = (type, description) => ({ type: [type, "null"], description })
 const PLAN = {
-  type: "object", additionalProperties: false, required: ["tasks"],
+  type: "object", additionalProperties: false, required: ["fixes", "tasks"],
   properties: {
+    // Written first, so it thinks about what was heard before it makes tasks of it. Nobody sees this.
+    fixes: { type: "array", description: "First: every word or two that the phone heard wrong, and what was really said. Empty if all of it makes sense", items: { type: "object", additionalProperties: false, required: ["heard", "said"], properties: { heard: { type: "string" }, said: { type: "string" } } } },
     tasks: {
       type: "array", items: {
         type: "object", additionalProperties: false, required: ["name", "day"],
@@ -92,7 +94,7 @@ const planning = (language, at) => `Somebody talks to their ring about what they
 
 Read all of it before you decide anything.
 
-Wrong words: the phone writes words that sound alike. If a word makes no sense where it stands, ask what it sounds like that would make sense there, and use that. "math test free to for" is "math test 3 to 4", "essay do Friday" is "essay due Friday", "by milk" is "buy milk", "chemistry frog 2 to 3" is "chemistry from 2 to 3". Letters said one by one also come out as words: "a pea bio" or "a pee bio" is "AP Bio", "essay tea" or "S A tea" is the exam "SAT". The only things that come after "AP" are Chem, Bio, Physics, Calculus, Precalc, Stats, Psych, Lang, Lit, US History, World History, Euro, Gov, Macro, Micro, Human Geography, Environmental Science, Computer Science, Art History, Seminar, Research and languages like Spanish. Any other word right after "AP" was heard wrong: write the one from this list that sounds most like it. Never add a subject nobody said. School subjects, exams and places are more likely than nonsense. Keep people's names as they were written.
+Wrong words: the phone writes words that sound alike. If a word makes no sense where it stands, ask what it sounds like that would make sense there, and use that. "math test free to for" is "math test 3 to 4", "essay do Friday" is "essay due Friday", "by milk" is "buy milk", "chemistry frog 2 to 3" is "chemistry from 2 to 3". Letters said one by one also come out as words: "a pea" or "a pee" before a course is "AP", "essay tea" or "S A tea" is the exam "SAT". Small words get heard wrong too: a strange word between a task and a time is usually "from", "at", "for" or "by". The only things that come after "AP" are Chem, Bio, Physics, Calculus, Precalc, Stats, Psych, Lang, Lit, US History, World History, Euro, Gov, Macro, Micro, Human Geography, Environmental Science, Computer Science, Art History, Seminar, Research and languages like Spanish. Any other word right after "AP" was heard wrong: write the one from this list that sounds most like it. School subjects, exams and places are more likely than nonsense. Keep people's names as they were written.
 
 One thing, one task: when they come back to something they already said, it is the same task. Put the details together, and when two times don't fit together, the last one said counts. "I have biology, I guess I'll do that in an hour, and then I have that from 2 to 3" is one task: Biology, 14:00 to 15:00, and the hour is forgotten. Before you answer, look for two tasks with the same name on the same day: that is nearly always one. Different things are different tasks, also when they sit in one sentence. Things bought or done in one go stay one task.
 
@@ -101,6 +103,8 @@ Days: a day counts for everything after it until another day is said. If they be
 Times: write them in 24 hours. Without am or pm, use what makes sense: school, work, meetings and meals during the day, and what comes "after" something is later than it. "At night" and "tonight" are evening hours. "3 to 4" is a start and an end. "After that" starts when the thing before it ends, if no other time is said.
 
 What is a task: everything they have to do, want to do or have to be at: homework, classes, tests, meetings, sport, errands. Not a task: how they feel, who told them, what the day is like. Never invent a task, a day or a time.
+
+Put every wrong word in "fixes" first, and then use what was really said in the tasks.
 
 Names: short and clear, the way you would write it in a calendar, starting with a capital letter. "Hit the gym with Sam", "Biology", "Read chapter 4". No filler words, no full stop. Add no words of your own.
 

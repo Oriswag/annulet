@@ -1,10 +1,11 @@
-// Runs at Cloudflare (free). Every page of the site is a plain file; only the address /checkout runs this: the cart comes in, a Stripe payment page comes back.
+// Runs at Cloudflare (free). Every page of the site is a plain file; only two addresses run this. /checkout: the cart comes in, a Stripe payment page comes back. /ai: the app's class notes.
 // Cloudflare puts a new version up by itself after every push. Its settings are in wrangler.jsonc.
 // The prices are looked up here, so nobody can change them in their browser.
 // Trying it: in Cloudflare, add the secret STRIPE_KEY with Stripe's test key. With a test key every country works and delivery costs 0.
 // The test key only works at ….workers.dev. At getannulet.com the cart says that orders aren't open, so no real customer lands on a pretend payment page.
 // Real selling: 1. fill in DELIVERY below. 2. Put Stripe's live key in STRIPE_KEY. That opens the shop at getannulet.com.
 import PRICES from './prices.mjs'
+import notes from './notes.mjs' // the AI for class notes, made from Server/worker.js
 
 // What delivery costs, in that country's own money. Only countries in this list can order. For example: { SG: 5, MY: 25 }
 const DELIVERY = {}
@@ -49,6 +50,10 @@ export default {
     const u = new URL(request.url), real = /(^|\.)getannulet\.com$/.test(u.hostname)
     // One address, always the secure one: http and www go to https://getannulet.com
     if (real && (u.protocol === 'http:' || u.hostname !== 'getannulet.com')) return Response.redirect('https://getannulet.com' + u.pathname + u.search, 301)
+    if (u.pathname.startsWith('/ai/')) { // The notes only get the AI and the counter, never the Stripe key.
+      const to = new URL(u); to.pathname = u.pathname.slice(3)
+      return notes.fetch(new Request(to, request), { AI: env.AI, COUNTS: env.COUNTS })
+    }
     if (u.pathname !== '/checkout') {
       const page = await env.ASSETS.fetch(request), r = new Response(page.body, page)
       r.headers.set('x-content-type-options', 'nosniff'); r.headers.set('referrer-policy', 'strict-origin-when-cross-origin')

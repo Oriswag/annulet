@@ -3,5 +3,8 @@
   "name": "annulet",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": true }
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": true },
+  // The AI for class notes, and a counter for its daily limit (Cloudflare makes that one by itself).
+  "ai": { "binding": "AI" },
+  "kv_namespaces": [{ "binding": "COUNTS" }]
 }

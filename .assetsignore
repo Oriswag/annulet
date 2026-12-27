@@ -7,6 +7,7 @@ node_modules
 wrangler.jsonc
 worker.js
 prices.mjs
+notes.mjs
 make.py
 README.md
 *.command

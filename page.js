@@ -269,7 +269,7 @@
   }
   function lecture(is) {
     l.is = is; l.mine = is !== 'wait'; l.t = l.words = 0; l.n = 0; live.replaceChildren(); note.hidden = is !== 'note'; tapStage.classList.toggle('noted', is === 'note');
-    tapSub.textContent = { wait: 'Leave your phone in your bag. A quick thought becomes a task. A whole lecture becomes text you can read.', hear: 'It’s listening. Tap 4 times when it’s over.', note: 'Your notes are ready.' }[is];
+    tapSub.textContent = { wait: 'Leave your phone in your bag. A quick thought becomes a task. A whole lecture becomes AI notes.', hear: 'It’s listening. Tap 4 times when it’s over.', note: 'Your AI notes are ready.' }[is];
     if (is !== 'wait') { ripple(is === 'note', 3); buzz([25, 40, 25, 40, 25, 40, 25]); }
     layout();
   }

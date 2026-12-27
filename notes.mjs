@@ -54,7 +54,7 @@ function system(language) {
 
 The transcript was written by a phone, so some words are wrong. When the subject makes the right word obvious, use it. When a fact, name or number is unclear, leave it out. Use only what is in the transcript and add no facts of your own.
 
-A task is something the listener has to do afterwards, like homework, a test to study for or something they agreed to. Things done during the class, general advice and other people's jobs are not tasks. Work out days from the date of the recording. If no day was said, the day is null.
+A task is something the listener has to do afterwards, like homework, a test to study for or something they agreed to. Things done during the class, general advice and other people's jobs are not tasks. Look the day up in the list of days, never count it yourself. If no day was said, the day is null.
 
 Write in plain, simple words in ${language === "zh" ? "Simplified Chinese" : "English"}. Use no markdown.
 
@@ -106,9 +106,15 @@ export function read(answer) {
   try { return clean(JSON.parse(s.slice(from, to + 1))) } catch { return null }
 }
 
+/** The next two weeks with their dates. Models count days wrong, so they get to look them up. */
+export function days(at) {
+  const from = Date.parse(at.slice(0, 10)), name = d => new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(d)
+  return Array.from({ length: 14 }, (_, i) => new Date(from + (i + 1) * 864e5)).map((d, i) => `${i === 0 ? "tomorrow, " : ""}${name(d)}${i > 6 ? " after next" : ""}: ${d.toISOString().slice(0, 10)}`).join("\n")
+}
+
 async function ask(env, { text, at, language }) {
   const question = {
-    messages: [{ role: "system", content: system(language) }, { role: "user", content: `Recorded on ${at}.\n\n<transcript>\n${text}\n</transcript>` }],
+    messages: [{ role: "system", content: system(language) }, { role: "user", content: `Recorded on ${at}.\n\nThe days after that:\n${days(at)}\n\n<transcript>\n${text}\n</transcript>` }],
     max_completion_tokens: 6000, temperature: 0.2, chat_template_kwargs: { enable_thinking: false },
     response_format: { type: "json_schema", json_schema: { name: "notes", schema: SCHEMA } }
   }
@@ -137,7 +143,7 @@ export default {
     if (!text) return say(400, { why: "no words" })
     if (text.length > LONGEST) return say(413, { why: "too long" })
     // "2026-12-25 Friday"
-    if (!/^\d{4}-\d{2}-\d{2} [A-Z][a-z]{5,8}$/.test(asked.at)) return say(400, { why: "date" })
+    if (!/^\d{4}-\d{2}-\d{2} [A-Z][a-z]{5,8}$/.test(asked.at) || Number.isNaN(Date.parse(asked.at.slice(0, 10)))) return say(400, { why: "date" })
 
     if (!(await mayGoOn(env.COUNTS, phone.toLowerCase(), new Date().toISOString().slice(0, 10)))) return say(429, { why: "enough for today" })
     const notes = await ask(env, { text, at: asked.at, language: asked.language === "zh" ? "zh" : "en" }).catch(e => {

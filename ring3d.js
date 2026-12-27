@@ -19,8 +19,10 @@ window.Ring3D = function (canvas) {
   const camera = new T.PerspectiveCamera(24, 1, 1, 300);
   camera.position.z = DIST;
 
-  const pm = new T.PMREMGenerator(renderer);
-  scene.environment = pm.fromScene(parts.studio(), .035).texture;
+  const shine = () => { scene.environment = new T.PMREMGenerator(renderer).fromScene(parts.studio(), .035).texture; };
+  shine();
+  // A phone may throw the picture away while you are in another app. What the metal reflects has to be made again then, or the ring comes back black.
+  canvas.addEventListener('webglcontextrestored', () => { shine(); dirty = true; });
 
   const tilt = new T.Group(), spin = new T.Group();
   tilt.add(spin); scene.add(tilt);

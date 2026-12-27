@@ -16,7 +16,9 @@ window.Store = (function () {
   const set = c => { land = P[c] ? c : 'US'; abroad = false; keep.set('land', land); paint(); show(); };
 
   // The cart: [{c: colour, n: size, q: how many}], kept only in this browser
-  let cart = []; try { cart = JSON.parse(keep.get('cart') || '[]').filter(l => ['silver', 'black', 'gold'].includes(l.c) && l.n >= 7 && l.n <= 13 && l.q > 0 && l.q < 10); } catch (e) { }
+  const whole = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
+  const read = s => { try { return JSON.parse(s || '[]').filter(l => l && ['silver', 'black', 'gold'].includes(l.c) && whole(l.n, 7, 13) && whole(l.q, 1, 9)); } catch (e) { return []; } };
+  let cart = read(keep.get('cart'));
   const count = () => cart.reduce((a, l) => a + l.q, 0);
   const badge = () => { const n = count(); for (const a of document.querySelectorAll('.cartb')) { a.hidden = !n; a.querySelector('b').textContent = n; a.setAttribute('aria-label', `Cart, ${n} ${n === 1 ? 'ring' : 'rings'}`); } };
   const save = () => { keep.set('cart', JSON.stringify(cart)); badge(); dispatchEvent(new Event('cart')); };
@@ -25,7 +27,7 @@ window.Store = (function () {
 
   for (const s of document.querySelectorAll('select.land')) { for (const c in P) s.add(new Option(`${P[c].name} (${P[c].money})`, c)); s.onchange = () => set(s.value); }
   paint(); badge();
-  addEventListener('storage', e => { if (e.key === 'cart') { try { cart = JSON.parse(e.newValue || '[]'); } catch (x) { } badge(); dispatchEvent(new Event('cart')); } });
+  addEventListener('storage', e => { if (e.key === 'cart') { cart = read(e.newValue); badge(); dispatchEvent(new Event('cart')); } });
   // Which country the visitor is really in, from the connection. Not from the clock: a Mac set to Hong Kong time can be in Singapore.
   // The price waits for the answer, so it never jumps from one currency to another. No answer in 1.5 seconds: US dollars.
   const root = document.documentElement, show = () => root.classList.remove('pricing'), use = c => { land = known(c); abroad = land === 'US' && c !== 'US'; paint(); };

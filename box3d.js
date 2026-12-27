@@ -11,13 +11,13 @@ window.Box3D = function (canvas) {
   const studio = new T.Scene(), light = (w, h, x, y, z, v) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ color: new T.Color(v, v, v), side: T.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); studio.add(m); };
   studio.add(new T.Mesh(new T.SphereGeometry(60, 32, 16), new T.MeshBasicMaterial({ color: 0x77787e, side: T.BackSide })));
   light(34, 24, -14, 34, 6, 6); light(6, 36, 34, 8, 14, 8); light(5, 30, -34, 4, 12, 6); light(40, 10, 0, 6, 42, 1.3); light(50, 8, 0, -14, 34, .8);
-  const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(studio, .03).texture;
+  scene.environment = new T.PMREMGenerator(renderer).fromScene(studio, .03).texture;
   const sun = new T.DirectionalLight(0xffffff, 1.5); sun.position.set(-110, 260, 90); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 14; sun.shadow.blurSamples = 20; sun.shadow.bias = -.0004;
   Object.assign(sun.shadow.camera, { left: -190, right: 190, top: 190, bottom: -190, near: 60, far: 520 }); scene.add(sun);
 
   const box = parts.box(phone ? 1024 : 2048), { base, lid, kase, ring, look } = box, all = new T.Group(); all.add(base, lid); scene.add(all);
   box.under.removeFromParent(); look.paper.color.set(0x161618);
-  const chrome = pm.fromScene(parts.studio(), .035).texture; for (const m of [ring.metal, look.mark, look.wordFoil]) m.envMap = chrome; ring.metal.envMapIntensity = 1.5; look.mark.envMapIntensity = look.wordFoil.envMapIntensity = 2;
+  const shine = () => { const chrome = new T.PMREMGenerator(renderer).fromScene(parts.studio(), .035).texture; for (const m of [ring.metal, look.mark, look.wordFoil]) m.envMap = chrome; }; shine(); ring.metal.envMapIntensity = 1.5; look.mark.envMapIntensity = look.wordFoil.envMapIntensity = 2;
   all.traverse(o => { o.receiveShadow = false; }); kase.traverse(o => { o.castShadow = false; });
   const floor = new T.Mesh(new T.CircleGeometry(150, 64), new T.ShadowMaterial({ opacity: .2 })); floor.rotation.x = -P / 2; floor.receiveShadow = true; scene.add(floor);
   const soft = document.createElement('canvas'); soft.width = soft.height = 256; { const g = soft.getContext('2d'); g.shadowColor = '#000'; g.shadowBlur = 34; g.shadowOffsetX = 512; g.fillRect(56 - 512, 56, 144, 144); }
@@ -40,6 +40,8 @@ window.Box3D = function (canvas) {
     ring: want >= 3 && at.open > .82 ? 1 : 0,
     glow: +(lit && at.ring > .5)
   });
+  // Thrown away by the phone in the background: make the light again, or everything comes back black.
+  canvas.addEventListener('webglcontextrestored', () => { scene.environment = new T.PMREMGenerator(renderer).fromScene(studio, .03).texture; shine(); dirty = true; });
   const size = () => { W = canvas.clientWidth || 1; H = canvas.clientHeight || 1; renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.setSize(W, H, false); camera.aspect = W / H; dirty = true; };
   const api = {
     /** Which thing you hold right now. */

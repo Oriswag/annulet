@@ -3,10 +3,14 @@
   "name": "annulet",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": true },
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "404-page" },
   // The AI for class notes, and a counter for its daily limit (Cloudflare makes that one by itself).
   "ai": { "binding": "AI" },
   "kv_namespaces": [{ "binding": "COUNTS" }],
   // Ten spoken sentences a minute for each phone.
-  "ratelimits": [{ "name": "RATE", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }]
+  "ratelimits": [
+    { "name": "RATE", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    // And sixty questions a minute from one connection, for the AI and the checkout together.
+    { "name": "CROWD", "namespace_id": "1002", "simple": { "limit": 60, "period": 60 } }
+  ]
 }

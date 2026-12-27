@@ -10,7 +10,7 @@ const APP_STORE = ''; // The App Store link goes here. Until then the buttons sa
   addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { open(false); btn.focus(); } });
   matchMedia('(min-width:960px)').addEventListener('change', () => open(false));
   // The colour you chose goes along to the product page
-  addEventListener('click', e => { const b = e.target.closest?.('.sw [data-c]'); if (b) for (const a of $$('a.get[href^="get.html"]')) a.href = 'get.html?c=' + b.dataset.c; });
+  addEventListener('click', e => { const b = e.target.closest?.('.sw [data-c]'); if (b) for (const a of $$('a.get[href^="get"]')) a.href = 'get?c=' + b.dataset.c; });
   // Dark letters on light parts, white letters on dark ones
   const parts = $$('section,body>footer'); let was, tick = false;
   const tone = () => { tick = false; let t = 'dark'; for (const s of parts) { const r = s.getBoundingClientRect(); if (r.top <= 44 && r.bottom > 44) t = s.dataset.tone || 'dark'; } if (t !== was) head.dataset.tone = was = t; };

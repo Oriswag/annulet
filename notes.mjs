@@ -206,7 +206,10 @@ async function sort(env, { text, language, at }) {
     max_completion_tokens: 2000, temperature: 0, chat_template_kwargs: { enable_thinking: false },
     response_format: { type: "json_schema", json_schema: { name: "plan", schema: PLAN } }
   }
-  const m = await env.AI.run(MODEL, question)
+  // The app waits 14 seconds and then sorts it by itself, so an answer after that is for nobody.
+  let timer
+  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error("late")), 14_000) })
+  const m = await Promise.race([env.AI.run(MODEL, question), late]).finally(() => clearTimeout(timer))
   return m?.choices?.[0]?.finish_reason === "length" ? null : read(words(m), null, tidy)
 }
 // Only the kind of trouble, never the words. 3036 is Cloudflare's number for "the free part of today is used up".

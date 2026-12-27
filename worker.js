@@ -34,7 +34,7 @@ async function pay(request, env) {
   if (trial && !/\.workers\.dev$/.test(new URL(request.url).hostname)) return say({ error: 'Orders aren’t open yet.', show: true }, 503)
   if (!trial && !Object.hasOwn(DELIVERY, cart.country)) return say({ error: 'We don’t deliver to this country yet.', show: true }, 400)
 
-  const site = new URL(request.url).origin, currency = p.money.toLowerCase(), f = new URLSearchParams({ mode: 'payment', success_url: site + '/thanks.html', cancel_url: site + '/get.html#cart', 'phone_number_collection[enabled]': 'true' })
+  const site = new URL(request.url).origin, currency = p.money.toLowerCase(), f = new URLSearchParams({ mode: 'payment', success_url: site + '/thanks', cancel_url: site + '/get#cart', 'phone_number_collection[enabled]': 'true' })
   const cents = n => Math.round(n * (WHOLE.includes(currency) ? 1 : 100)), send = 'shipping_options[0][shipping_rate_data]'
   ;(cart.country === 'EU' ? EURO : cart.country === 'US' ? OTHERS : [cart.country]).forEach((c, i) => f.set(`shipping_address_collection[allowed_countries][${i}]`, c))
   f.set(send + '[type]', 'fixed_amount'); f.set(send + '[display_name]', DELIVERY[cart.country] ? 'Delivery' : 'Free delivery'); f.set(send + '[fixed_amount][amount]', trial && !Object.hasOwn(DELIVERY, cart.country) ? 0 : cents(DELIVERY[cart.country])); f.set(send + '[fixed_amount][currency]', currency)
@@ -55,18 +55,24 @@ async function pay(request, env) {
   return say({ url: (await r.json()).url })
 }
 
+// Sixty a minute from one connection is plenty, also for a whole school behind one. It keeps a script from using up the free AI or opening thousands of payment pages.
+const tooMany = async (request, env) => !!env.CROWD && !(await env.CROWD.limit({ key: request.headers.get('cf-connecting-ip') ?? '' }).catch(() => ({ success: true }))).success
+
 export default {
   async fetch(request, env) {
     const u = new URL(request.url), real = /(^|\.)getannulet\.com$/.test(u.hostname)
     // One address, always the secure one: http and www go to https://getannulet.com
     if (real && (u.protocol === 'http:' || u.hostname !== 'getannulet.com')) return Response.redirect('https://getannulet.com' + u.pathname + u.search, 301)
+    if (request.method === 'POST' && await tooMany(request, env)) return say({ error: 'Too many tries. Wait a minute.', show: true, why: 'slow down' }, 429)
     if (u.pathname.startsWith('/ai/')) { // The notes only get the AI and the counters, never the Stripe key.
       const to = new URL(u); to.pathname = u.pathname.slice(3)
       return notes.fetch(new Request(to, request), { AI: env.AI, COUNTS: env.COUNTS, RATE: env.RATE })
     }
     if (u.pathname !== '/checkout') {
       const page = await env.ASSETS.fetch(request), r = new Response(page.body, page)
-      r.headers.set('x-content-type-options', 'nosniff'); r.headers.set('referrer-policy', 'strict-origin-when-cross-origin')
+      r.headers.set('x-content-type-options', 'nosniff'); r.headers.set('referrer-policy', 'strict-origin-when-cross-origin'); r.headers.set('x-frame-options', 'SAMEORIGIN')
+      // Pictures and the letters stay in the browser for a day, so the next page is there at once. Pages and code are always asked for again: they have to fit together.
+      if (page.ok && u.pathname.startsWith('/assets/')) r.headers.set('cache-control', 'public, max-age=86400, stale-while-revalidate=604800')
       if (real) r.headers.set('strict-transport-security', 'max-age=15552000') // the browser remembers to use the secure address for half a year
       else r.headers.set('x-robots-tag', 'noindex') // the testing address stays out of Google
       return r

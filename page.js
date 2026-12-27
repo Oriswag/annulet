@@ -84,9 +84,16 @@
   const S = {}; // scene name -> where its slot is, in pixels from the middle of the canvas
   const sc = {};
 
-  // Opening: thoughts fall into the dark ring and the light comes on.
+  // Opening: the ring glides in close and silver and turns its microphone to you. Your thoughts fall in, it glows gold, the headline comes.
   const start = { t: opening ? 0 : 9, words: [] };
-  if (opening) start.words = [['chem worksheet', -.3, -.3, 1.1], ['reply to Mum', .3, -.34, .9], ['gym at six', -.36, .02, .8], ['send the invoice', .33, .06, 1], ['slides for Monday', -.24, .3, .95], ['book the dentist', .25, .33, .85], ['buy milk', .02, -.42, .7]].map(([s, x, y, k]) => ({ o: ring.word(s), x, y, k }));
+  const LOOSE = narrow.matches // where the thoughts float, clear of the ring: across and down, from the middle
+    ? [['chem worksheet', -.24, .05, 1], ['reply to Mum', .25, .11, .9], ['gym at six', -.28, .19, .85], ['send the invoice', .2, .26, 1], ['slides for Monday', -.2, .34, .95], ['book the dentist', .23, .41, .85], ['buy milk', -.28, -.43, .8]]
+    : [['chem worksheet', -.33, -.3, 1.1], ['reply to Mum', -.12, -.41, .9], ['gym at six', -.4, -.07, .8], ['send the invoice', -.25, .05, 1], ['slides for Monday', -.35, .27, .95], ['book the dentist', -.1, .39, .9], ['buy milk', .3, .41, .75]];
+  let fade = null, drift = opening ? 0 : 1; // drift: how much the ring turns by itself. First the microphone stays in front for a moment
+  if (opening) {
+    start.words = LOOSE.map(([s, x, y, k]) => ({ o: ring.word(s), x, y, k }));
+    if (!ring.plain && $('#gl').animate) { fade = $('#gl').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out', fill: 'both' }); fade.pause(); const f = fade; f.onfinish = () => f.cancel(); }
+  }
   const dq = $('#dq'), dt2 = $('#dt'), demo = $('.demo'), SHOW = [['call mum tomorrow at six', 'Call Mum', 'Tomorrow, 6:00 PM'], ['send the invoice on Friday', 'Send the invoice', 'Friday'], ['read chapter 9 for 30 minutes', 'Read chapter 9', '30 min']];
   const dm = { i: -1, t: 9 };
   if (opening) { demo.classList.add('wait'); dq.textContent = ''; }
@@ -96,23 +103,26 @@
     demo.classList.add('wait'); setTimeout(() => { $('b', dt2).textContent = n; $('small', dt2).textContent = w; }, 320);
   }
   sc.hero = {
-    pose: (p, s, t) => ({ x: s.x, y: s.y - p * 30, d: s.w, rx: .5 + (still ? 0 : .09 * Math.sin(t * .55)) + hand.x, ry: turn + hand.y, rz: -.2, led: .15, light: start.t > 9 ? 1 : .05 + .95 * Math.pow(part(start.t, .7, 1.7), 1.5) }),
+    pose(p, s, t) {
+      const u = Math.pow(1 - part(start.t, 0, 1.35), 3); // 1 when it comes in, 0 in its place
+      return { x: s.x - u * s.w * (narrow.matches ? .08 : .22), y: s.y - p * 30 + u * s.w * .1, d: s.w * (1 + .42 * u), rx: .5 + u * .34 + (still ? 0 : .09 * Math.sin(t * .55)) + hand.x, ry: turn + hand.y - u * 2.7, rz: -.2 + u * .5, led: .15, light: 1, press: start.t > 9 ? 0 : Math.sin(Math.PI * part(start.t, 1.8, 2.75)) };
+    },
     tick(p, w, dt) {
       if (!still && start.t > 9 && w > 0) {
         dm.t += dt; if (dm.t > 5.4) nextDemo();
         const q = $$('span', dq); q.forEach((e, i) => e.classList.toggle('on', dm.t > .35 + i * .17));
         const at = .35 + q.length * .17 + .35; if (dm.t > at && demo.classList.contains('wait')) { demo.classList.remove('wait'); ripple(true); }
       }
-      if (start.t > 9) return; start.t += dt;
+      if (start.t > 9) return; start.t += dt; if (fade && start.t > .06) { fade.play(); fade = null; }
       const c = ring.cur, W = Math.min(ring.W, 1300), H = VH, base = cl(W * .034, 21, 38);
       start.words.forEach((o, i) => {
-        const a = out(part(start.t, i * .05, i * .05 + .3)), r = part(start.t, .62 + i * .09, 1.25 + i * .09), e = r * r * r, u = 1 - e, sz = base * o.k;
+        const a = out(part(start.t, .3 + i * .05, .65 + i * .05)), r = part(start.t, .98 + i * .085, 1.6 + i * .085), e = r * r * r, u = 1 - e, sz = base * o.k;
         const hx = o.x * W * (W < 700 ? .92 : 1), hy = o.y * H * .92, k = Math.min(1, e * 1.4);
         o.o.put(u * hx + e * c.x, u * hy + e * (c.y + c.d * .22) - Math.sin(e * Math.PI) * c.d * .22, mix(sz, Math.min(sz, c.d * .5 / o.o.ratio), k), r >= 1 || w <= 0 ? 0 : a);
         if (r >= 1 && !o.in) { o.in = true; ripple(i === start.words.length - 1); }
       });
-      if (start.t > 1.55) root.classList.remove('dark');
-      if (start.t > 2.6) { start.words.forEach(o => o.o.free()); start.t = 99; }
+      if (start.t > 1.75) root.classList.remove('dark');
+      if (start.t > 2.8) { start.words.forEach(o => o.o.free()); start.t = 99; }
     }
   };
 
@@ -482,7 +492,7 @@
     A.w = cl(1 - go2 * 2.2); if (B) B.w = cl((go2 - .55) * 2.2);
     // Turning by hand and by itself
     if (!hand.on) { hand.y += hand.v; hand.v *= Math.pow(.05, dt); hand.x *= Math.pow(.3, dt); }
-    if (!still && /hero|colour|faq/.test(A.name) && go2 === 0) turn += dt * .32;
+    if (!still && /hero|colour|faq/.test(A.name) && go2 === 0) { if (start.t > 9) drift = Math.min(1, drift + dt * .35); turn += dt * .32 * drift; }
     const pa = at(A); pose = pa;
     if (go2 > 0) {
       const pb = at(B), e = still ? Math.round(go2) : io(go2); pose = {};

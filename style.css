@@ -104,7 +104,8 @@ section[data-scene=hero]{height:140vh}
 .demo .ev{background:rgba(24,24,26,.92);transition:opacity .3s,transform .5s var(--out)}.demo .ev b{grid-column:2}.demo .ev small{grid-column:2}
 .demo.wait .ev{opacity:0;transform:translateY(-26px) scale(.9)}
 .js .hero .intro,.js .hero .demo,.js .hero .ripples,.js .home header{transition:opacity 1s var(--out),filter 1s var(--out),transform 1.1s var(--out)}
-.js.dark .hero .intro,.js.dark .hero .demo,.js.dark .hero .ripples,.js.dark .home header{opacity:0;filter:blur(10px);transform:translateY(14px)}
+@media(prefers-reduced-motion:no-preference){.js .hero .ripples circle{animation:carve 1.1s var(--out) backwards}.js .hero .ripples circle:nth-child(2){animation-delay:90ms}.js .hero .ripples circle:nth-child(3){animation-delay:180ms}.js .hero .ripples circle:nth-child(4){animation-delay:270ms}.js .hero .ripples circle:nth-child(5){animation-delay:360ms}.js .hero .ripples circle:nth-child(6){animation-delay:450ms}}@keyframes carve{from{opacity:0;transform:scale(.72)}}
+.js.dark .hero .intro,.js.dark .hero .demo,.js.dark .home header{opacity:0;filter:blur(10px);transform:translateY(14px)}
 
 /* How it works */
 section[data-scene=how]{height:270vh}.how .head p{margin-top:12px}

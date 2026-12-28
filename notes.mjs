@@ -201,19 +201,31 @@ async function ask(env, { text, at, language }) {
 }
 
 async function sort(env, { text, language, at }) {
-  const question = {
-    messages: [{ role: "system", content: planning(language, at) }, { role: "user", content: `<said>\n${text}\n</said>` }],
-    max_completion_tokens: 2000, temperature: 0, chat_template_kwargs: { enable_thinking: false },
-    response_format: { type: "json_schema", json_schema: { name: "plan", schema: PLAN } }
+  const ask = async again => {
+    const m = await env.AI.run(MODEL, {
+      messages: [{ role: "system", content: planning(language, at) }, { role: "user", content: `<said>\n${text}\n</said>` }],
+      max_completion_tokens: 2000, temperature: again ? 0.3 : 0, chat_template_kwargs: { enable_thinking: false },
+      // Now and then the model gets stuck in the fixed shape. The second time it gets the shape only in words.
+      ...(again ? {} : { response_format: { type: "json_schema", json_schema: { name: "plan", schema: PLAN } } })
+    })
+    const tasks = m?.choices?.[0]?.finish_reason === "length" ? null : read(words(m), null, tidy)
+    if (!tasks) throw new Error("no tasks")
+    return tasks
   }
+  // Most answers take 1 to 5 seconds. After 5 it asks once more, and the first good answer counts.
   // The app waits 14 seconds and then sorts it by itself, so an answer after that is for nobody.
-  let timer
-  const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error("late")), 14_000) })
-  const m = await Promise.race([env.AI.run(MODEL, question), late]).finally(() => clearTimeout(timer))
-  return m?.choices?.[0]?.finish_reason === "length" ? null : read(words(m), null, tidy)
+  let wait, timer
+  const first = ask(false), late = new Promise((_, no) => { timer = setTimeout(() => no(new Error("late")), 13_500) })
+  const second = new Promise((yes, no) => {
+    const go = () => ask(true).then(yes, no)
+    wait = setTimeout(go, 5_000)
+    first.catch(e => { clearTimeout(wait); usedUp(e) ? no(e) : go() })
+  })
+  return Promise.race([Promise.any([first, second]), late]).catch(e => { throw e.errors?.[0] ?? e }).finally(() => { clearTimeout(wait); clearTimeout(timer) })
 }
+const usedUp = e => /3036|neurons/i.test(`${e?.code} ${e?.message}`)
 // Only the kind of trouble, never the words. 3036 is Cloudflare's number for "the free part of today is used up".
-const trouble = e => { const used = /3036|neurons/i.test(`${e?.code} ${e?.message}`); console.log("no answer", used ? "used up" : e?.name); return used ? "used up" : null }
+const trouble = e => { const used = usedUp(e); console.log("no answer", used ? "used up" : e?.name); return used ? "used up" : null }
 
 export default {
   async fetch(request, env) {

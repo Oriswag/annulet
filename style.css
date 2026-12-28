@@ -154,7 +154,7 @@ section[data-scene=focus]{height:190vh}
 .focus .head p,.sleep .head p{margin:14px auto 0;max-width:46ch;text-wrap:balance}
 .focus .slot{width:min(42vh,80vw)}.focus .ripples{inset:-58%;width:216%;height:216%;opacity:.55}
 .face{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;pointer-events:none;font-variant-numeric:tabular-nums}
-.face span{font:300 clamp(44px,min(9.6vh,14.5vw),96px)/1 var(--face);letter-spacing:-.02em}.face .word{font-size:clamp(34px,min(5.8vh,10vw),56px);font-weight:400}
+.face span{font:400 clamp(44px,min(9.6vh,14.5vw),96px)/1 var(--face);letter-spacing:-.02em}.face .word{font-size:clamp(34px,min(5.8vh,10vw),56px);font-weight:400}
 .face small{color:var(--soft);font-size:16px;margin-top:6px}
 #drop{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;cursor:grab;touch-action:none}#drop:active{cursor:grabbing}
 .ctrl{display:grid;gap:12px;width:min(400px,100%);position:relative}

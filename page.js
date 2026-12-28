@@ -38,13 +38,13 @@
   }
   // The app's timer: a track, a white arc and the gold drop.
   function dial(g, x, y, r, f, a, gold) {
-    const w = Math.max(9, r * .07); g.lineCap = 'round'; g.lineWidth = w;
+    const w = Math.max(12, r * .13); g.lineCap = 'butt'; g.lineWidth = w;
     g.globalAlpha = a; g.strokeStyle = '#2a2a2e'; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke();
     const e = f * TAU - FACE;
     if (f > .001) { g.strokeStyle = gold ? GOLD : '#fff'; g.beginPath(); g.arc(x, y, r, -FACE, e); g.stroke(); }
-    const dx = x + Math.cos(e) * r, dy = y + Math.sin(e) * r, q = w * .86, m = g.createLinearGradient(dx - q, dy - q, dx + q, dy + q);
+    const dx = x + Math.cos(e) * r, dy = y + Math.sin(e) * r, q = w * .69, m = g.createLinearGradient(dx - q, dy - q, dx + q, dy + q);
     m.addColorStop(.15, GOLD); m.addColorStop(.85, '#ca993b');
-    g.fillStyle = '#000'; g.beginPath(); g.arc(dx, dy, q + 4, 0, TAU); g.fill(); g.fillStyle = m; g.beginPath(); g.arc(dx, dy, q, 0, TAU); g.fill();
+    g.fillStyle = '#000'; g.beginPath(); g.arc(dx, dy, w * 1.05, 0, TAU); g.fill(); g.fillStyle = m; g.beginPath(); g.arc(dx, dy, q, 0, TAU); g.fill();
     g.globalAlpha = 1; return [dx, dy];
   }
   // A sentence above the ring. Its words fall in one after the other; the ring's front really hides them.

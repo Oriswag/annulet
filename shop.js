@@ -13,7 +13,7 @@ const CHECKOUT = /(^|\.)getannulet\.com$|\.workers\.dev$/.test(location.hostname
   let ring = null, open3 = null;
   // A picture that is already there waits until its new colour has arrived, so nothing goes white in between.
   const dye = (i, c) => {
-    const to = `assets/shop/${i.dataset.shot}-${c}.webp`; if (i.alt) i.alt = i.alt.replace(/silver|black|gold/, c);
+    const to = `assets/shop/${i.dataset.shot}-${c}.webp?v=ba0a7c12`; if (i.alt) i.alt = i.alt.replace(/silver|black|gold/, c);
     if (!i.complete || !i.naturalWidth) { i.src = to; return; }
     const n = new Image(); n.src = to; const set = () => { if (order.c === c) i.src = to; }; n.decode().then(set, set);
   };
@@ -29,7 +29,7 @@ const CHECKOUT = /(^|\.)getannulet\.com$|\.workers\.dev$/.test(location.hostname
 
   // The cart
   const cart = $('#cart'), list = $('#lines'), note = $('#cnote');
-  const line = (l, i) => `<li><img src="assets/shop/studio-${l.c}.webp" alt="" width="88" height="88"><div><b>Annulet smart ring</b><span>${NAME[l.c]}, size ${l.n}</span><div class="step"><button type="button" data-i="${i}" data-d="-1" aria-label="${l.q === 1 ? 'Remove' : 'One less'}: ${NAME[l.c]}, size ${l.n}">−</button><span aria-label="How many">${l.q}</span><button type="button" data-i="${i}" data-d="1" ${l.q === 9 ? 'disabled' : ''} aria-label="One more: ${NAME[l.c]}, size ${l.n}">+</button></div></div><p>${Store.money(l.q)}</p></li>`;
+  const line = (l, i) => `<li><img src="assets/shop/studio-${l.c}.webp?v=ba0a7c12" alt="" width="88" height="88"><div><b>Annulet smart ring</b><span>${NAME[l.c]}, size ${l.n}</span><div class="step"><button type="button" data-i="${i}" data-d="-1" aria-label="${l.q === 1 ? 'Remove' : 'One less'}: ${NAME[l.c]}, size ${l.n}">−</button><span aria-label="How many">${l.q}</span><button type="button" data-i="${i}" data-d="1" ${l.q === 9 ? 'disabled' : ''} aria-label="One more: ${NAME[l.c]}, size ${l.n}">+</button></div></div><p>${Store.money(l.q)}</p></li>`;
   const fill = () => { const n = Store.count(); list.innerHTML = Store.cart.map(line).join(''); cart.classList.toggle('empty', !n); $('#total').textContent = n ? Store.money(n) : ''; };
   const show = () => { note.textContent = ''; fill(); if (!cart.open) cart.showModal(); };
   list.onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, d = b.dataset.d; Store.amount(i, Store.cart[i].q + +d); (list.querySelector(`[data-i="${i}"][data-d="${d}"]:not(:disabled)`) || $('#shut')).focus(); };

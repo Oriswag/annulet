@@ -145,6 +145,7 @@ section[data-scene=day]{height:270vh}
 .hours{grid-area:1/3;height:min(72vh,640px);display:flex;flex-direction:column;justify-content:space-between;max-width:420px}
 .hours li{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center}
 .hours time{font-size:13px;color:var(--faint);transition:color .3s}
+.cals{display:flex;align-items:center;gap:9px;margin-top:22px;font-size:15px;line-height:1.35}.cals svg{flex:none;width:30px;height:30px;font-family:system-ui,sans-serif}.cals svg+svg{margin-right:4px}
 .hours .ev{transition:border-color .35s,box-shadow .35s;box-shadow:0 8px 20px -12px rgba(0,0,0,.3)}
 .hours .now time{color:var(--mark);font-weight:600}.hours .now .ev{border-color:#ca993b;box-shadow:0 14px 28px -12px rgba(128,89,12,.5)}
 
@@ -195,14 +196,16 @@ section[data-scene=notes]{height:560vh}
 .board{height:min(72vh,660px);--t:clamp(21px,1.75vw,26px);--ring:min(27vh,230px)}
 .board>*{position:absolute}.board .slot{top:0;left:50%;width:var(--ring);transform:translateX(-50%)}
 .len{top:calc(var(--ring)*.86 + 8px);left:0;right:0;text-align:center;color:var(--soft);font-size:15px;font-variant-numeric:tabular-nums;opacity:0;transition:opacity .3s}.early .len{opacity:1}
+.board .dots{top:calc(var(--ring)*.86 + 14px);left:0;right:0;justify-content:center;margin:0;opacity:0;transition:opacity .3s}.taps4 .dots{opacity:1}.board .dots i{background:#c3c3ca}.board .dots i.on{background:#19b45c;box-shadow:0 0 14px rgba(25,180,92,.55);transition-delay:0s}
 .talk{z-index:1}.talk,.sheet{top:calc(var(--ring)*.86 + 48px);left:0;right:0;font:400 var(--t)/1.45 var(--face)}
 .talk span{display:inline-block;white-space:pre;will-change:transform}
-.sheet{top:calc(var(--ring)*.86 + 24px);margin:0 auto;width:min(100%,460px)}.sheet h3{font-size:calc(var(--t)*1.3);margin-bottom:14px}.sheet ul{display:grid;gap:10px;margin-bottom:22px}.sheet li{position:relative;padding-left:24px;line-height:1.3}
-.sheet li::before{content:"";position:absolute;left:3px;top:.5em;width:8px;height:8px;border-radius:50%;background:var(--ink)}
-.sheet span,.sheet b span{display:inline-block}.js .sheet span{opacity:0}.sheet .ev{max-width:400px;padding-block:14px}.sheet .ev b{font:inherit;font-weight:400;grid-column:2;line-height:1.25}
-.js .sheet h3,.js .sheet li::before,.js .sheet .ev,.js .sheet .ev small{transition:opacity .3s}.js .sheet:not(.on) :is(h3,.ev),.js .sheet:not(.on) li::before{opacity:0}
-.short{top:calc(var(--ring)*.98);left:0;right:0;margin:auto;max-width:17ch;text-align:center;font:400 clamp(30px,3.5vw,52px)/1.12 var(--face);letter-spacing:-.018em;text-wrap:balance;transition:opacity .3s,transform .7s var(--out)}
-.js .short:not(.on){opacity:0;transform:translateY(-90px) scale(.7)}
+/* Looks like a note: a card, with a bubble for every point and for the homework. */
+.sheet{top:calc(var(--ring)*.86 + 20px);margin:0 auto;width:min(100%,540px);padding:20px;border-radius:30px}.sheet::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.07),0 30px 60px -26px rgba(0,0,0,.4)}
+.sheet .st{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin:0 6px 14px}.sheet h3{font-size:calc(var(--t)*1.25)}.sheet .st small{color:var(--soft);font:400 14px/1 system-ui,sans-serif;white-space:nowrap}
+.sheet ul{display:grid;gap:8px;margin-bottom:8px}.sheet li,.sheet .ev{position:relative;border:0;border-radius:18px;background:#f0f0f3;padding:10px 16px 10px 38px;line-height:1.3}
+.sheet li::before{content:"";position:absolute;left:17px;top:calc(10px + .5em);width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.sheet span,.sheet b span{display:inline-block}.js .sheet span{opacity:0}.sheet .ev{padding:11px 16px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.16);background:#fff}.sheet .ev b{font:inherit;font-weight:400;grid-column:2;line-height:1.25}
+.js .sheet :is(.st,li,.ev,.ev small),.js .sheet li::before,.js .sheet::before{transition:opacity .3s,background-color .35s,box-shadow .35s}.js .sheet:not(.on)::before,.js .sheet:not(.on) :is(.st,.ev),.js .sheet:not(.on) li::before{opacity:0}.js .sheet:not(.on) li{background-color:transparent}
 .core{left:50%;top:50%;translate:-50% -50%;max-width:5.4em;text-align:center;font:400 clamp(21px,2vw,30px)/1.05 var(--face);transition:opacity .35s}.js .core:not(.on){opacity:0}
 .map{inset:0;pointer-events:none}.map li{position:absolute;display:grid;gap:5px;width:32%;transition:opacity .35s,transform .5s var(--out)}
 .map li:nth-child(odd){left:0;justify-items:end;text-align:right}.map li:nth-child(even){right:0;justify-items:start}.map li:nth-child(-n+2){top:4%}.map li:nth-child(n+3){bottom:4%}
@@ -436,3 +439,8 @@ select.land option{color:#000;background:#fff}select.land{font:inherit;color:var
 }
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 .pricing [data-price],.pricing .price,.pricing select.land{opacity:0}[data-price],.price,select.land{transition:opacity .2s}
+.by{color:var(--soft)}
+
+/* A phone with the browser's bars showing: the note has to fit under the ring. */
+@media(max-width:820px) and (max-height:760px){.board{--t:16px;--ring:min(17svh,36vw)}.sheet{padding:13px;border-radius:24px;top:calc(var(--ring)*.86 + 10px)}.sheet .st{margin:0 5px 9px}.sheet ul{gap:6px;margin-bottom:6px}.sheet li{padding:7px 12px 7px 32px}.sheet li::before{left:14px;top:calc(7px + .5em)}.sheet .ev{padding:8px 12px}}
+@media(max-width:820px) and (max-height:620px){.board{--t:15px;--ring:min(14svh,30vw)}.sheet li{padding-block:5px}.sheet .ev{padding-block:6px}}

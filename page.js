@@ -305,9 +305,9 @@
     }
   };
 
-  // Lectures: every word comes, the ones that matter fly into the notes, the notes fall into the ring, a summary falls out, and the ring is the middle of the map.
+  // Lectures: every word comes, 4 taps and a green light, then every word comes, the ones that matter fly into the notes, the notes fall into the ring, and the ring is the middle of the map.
   const TALKED = [['Okay, so why is the sea salty?'], ['Rain washes salt out of the rocks.', 0], ['Slowly, but it does.'], ['Rivers carry it down to the sea.', 1], ['Still with me?'], ['The sun takes the water, the salt stays.', 2], ['That took ages. Today it’s about 35 grams a litre. Okay, homework.'], ['Read pages 40 to 44', 3], ['for Tuesday.']];
-  const board = $('.board'), sheet = $('.sheet'), short = $('.short'), core = $('.core'), nodes = $$('.map li'), len = $('#len'), steps = $$('.notes .tabs li'), words = [], STOP = [.22, .46, .68, 1]; let step = -1, npick = 3;
+  const board = $('.board'), sheet = $('.sheet'), core = $('.core'), nodes = $$('.map li'), len = $('#len'), steps = $$('.notes .tabs li'), words = [], STOP = [.34, .6, 1], POKE = [.03, .055, .08, .105], ndots = $$('#ndots i'), jolt = { t: 9, off: 0 }; let step = -1, npick = 2;
   const wordsOf = el => { const s = el.textContent.split(' ').map(w => { const e = document.createElement('span'); e.textContent = w; return e; }); el.replaceChildren(...s.flatMap(e => [e, ' '])); return s; };
   const goals = [...$$('.sheet li'), $('.sheet .ev b')].map(wordsOf);
   for (const [s, k] of TALKED) s.split(' ').forEach((t, j) => { const e = document.createElement('span'); e.textContent = t; $('#talk').append(e, ' '); words.push({ e, k, j, goal: k === undefined ? null : goals[k][j] }); });
@@ -322,32 +322,37 @@
       for (const li of nodes) { const r = $('b', li).getBoundingClientRect(), left = r.left + r.width / 2 < b.left + b.width / 2; li.at = [(left ? r.right : r.left) - b.left - b.width / 2 + S.board.x, r.top - m.top + r.height / 2 - m.height / 2 + S.board.y, left ? -1 : 1]; }
     },
     pose(p, s) {
-      p = this.now(p); const b = S.board, e = io(part(p, .71, .79));
-      return { x: mix(s.x, b.x, e), y: mix(s.y, b.y, e), d: mix(s.w, Math.min(b.w * (narrow.matches ? .45 : .36), b.h * .42, b.h - 188), e), rx: mix(.46, FACE - .12, e), ry: mix(-.25 + p * .8, 0, e), rz: 0, led: .1, light: 1, press: (p > .01 && p < .23 ? .4 : 0) };
+      p = this.now(p); const b = S.board, e = io(part(p, .74, .81)), hit = still ? 0 : Math.max(...POKE.map(a => 1 - Math.abs(p - a) / .011), 0);
+      return { x: mix(s.x, b.x, e), y: mix(s.y, b.y, e), d: mix(s.w, Math.min(b.w * (narrow.matches ? .45 : .36), b.h * .42, b.h - 188), e), rx: mix(.46, FACE - .12, e), ry: mix(-.25 + p * .8, 0, e), rz: 0, led: .1, light: 1, press: Math.max(hit, p > .11 && p < .37 ? .5 : 0) };
     },
-    tick(p, w) {
-      p = this.now(p); const n = words.length, s = S.notes, b = S.board, rx = s.x - b.x + b.w / 2, ry = s.y - b.y + b.h / 2; // the map starts where the board starts
+    tick(p, w, dt) {
+      p = this.now(p); const was = this.was ?? p; this.was = p;
+      // Every tap: the ring jolts, a wave goes out, and a dot turns green.
+      if (POKE.some(a => was < a && p >= a) && w > .5 && !still) { jolt.t = 0; ripple(); }
+      if (jolt.t < .5) { jolt.t += dt; const o = Math.max(5, ring.cur.d * .03) * Math.sin(jolt.t * 62) * Math.exp(-jolt.t * 9); ring.cur.x += o - jolt.off; jolt.off = o; ring.kick('x', 0); }
+      ndots.forEach((d, i) => d.classList.toggle('on', p >= POKE[i]));
+      const n = words.length, s = S.notes, b = S.board, rx = s.x - b.x + b.w / 2, ry = s.y - b.y + b.h / 2; // the map starts where the board starts
       words.forEach((o, i) => {
-        const born = part(p, .01 + i / n * .19, .025 + i / n * .19); let x = 0, y = 0, k = 1, a = born;
-        if (!o.goal) a *= 1 - .999 * part(p, .25, .29);
+        const born = part(p, .145 + i / n * .19, .16 + i / n * .19); let x = 0, y = 0, k = 1, a = born;
+        if (!o.goal) a *= 1 - .999 * part(p, .385, .42);
         else {
-          const q = io(part(p, .28 + o.k * .02 + o.j * .003, .36 + o.k * .02 + o.j * .003)), r = part(p, .5 + o.k * .015 + o.j * .001, .54 + o.k * .015 + o.j * .001), e = r * r;
+          const q = io(part(p, .41 + o.k * .02 + o.j * .003, .48 + o.k * .02 + o.j * .003)), r = part(p, .68 + o.k * .013 + o.j * .001, .72 + o.k * .013 + o.j * .001), e = r * r;
           x = (o.to[0] - o.at[0]) * q; y = (o.to[1] - o.at[1]) * q; x += (rx - o.at[0] - x) * e; y += (ry - o.at[1] - y) * e; k = 1 - .75 * e; a *= 1 - part(r, .75, 1);
         }
         const t = `${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${k.toFixed(3)}`, z = t + a.toFixed(2);
         if (o.s !== z) { o.s = z; o.e.style.transform = `translate(${t})`; o.e.style.opacity = a; }
       });
-      board.classList.toggle('early', p < .27); sheet.classList.toggle('on', p > .33 && p < .51); short.classList.toggle('on', p > .585 && p < .71); core.classList.toggle('on', p > .77);
-      nodes.forEach((li, i) => li.classList.toggle('on', p > .815 + i * .035));
-      const sec = Math.round(1460 * part(p, .01, .22)); text(len, `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
-      const at = p < .27 ? 0 : p < .53 ? 1 : p < .72 ? 2 : 3; if (at !== step) { step = at; steps.forEach((li, i) => li.classList.toggle('on', i === at)); }
-      if (p > .57 && sc.notes.was < .57 && w > .5 && !still) ripple(true, 2); sc.notes.was = p;
+      board.classList.toggle('taps4', p < .135); board.classList.toggle('early', p >= .135 && p < .4); sheet.classList.toggle('on', p > .43 && p < .69); core.classList.toggle('on', p > .79);
+      nodes.forEach((li, i) => li.classList.toggle('on', p > .84 + i * .033));
+      const sec = Math.round(1460 * part(p, .14, .36)); text(len, `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`);
+      const at = p < .4 ? 0 : p < .73 ? 1 : 2; if (at !== step) { step = at; steps.forEach((li, i) => li.classList.toggle('on', i === at)); }
+      if (p > .76 && was < .76 && w > .5 && !still) ripple(true, 2);
     },
     under(g, w, p, t) {
-      p = this.now(p); const c = ring.cur, loud = part(p, .005, .02) * (1 - part(p, .225, .25)); if (loud) voice(g, w * loud, t, 2.1, '#131315');
+      p = this.now(p); const c = ring.cur, loud = part(p, .12, .145) * (1 - part(p, .36, .385)); if (loud) voice(g, w * loud, t, 2.1, '#131315');
       g.lineWidth = 2; g.lineCap = 'round'; g.strokeStyle = '#131315';
       nodes.forEach((li, i) => {
-        const q = io(part(p, .785 + i * .035, .835 + i * .035)); if (!q) return; const [x, y, side] = li.at, up = y < c.y ? -1 : 1, x0 = c.x + side * c.d * .1, y0 = c.y + up * c.d * .48, L = Math.hypot(x - x0, y - y0) * 1.3;
+        const q = io(part(p, .805 + i * .033, .855 + i * .033)); if (!q) return; const [x, y, side] = li.at, up = y < c.y ? -1 : 1, x0 = c.x + side * c.d * .1, y0 = c.y + up * c.d * .48, L = Math.hypot(x - x0, y - y0) * 1.3;
         g.globalAlpha = w * .7; g.setLineDash([L * q, L * 2]); g.beginPath(); g.moveTo(x0, y0); g.bezierCurveTo(x0, y0 + (y - y0) * .6, x0 + (x - x0) * .3, y, x, y); g.stroke(); g.setLineDash([]);
       });
       g.globalAlpha = 1;

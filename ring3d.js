@@ -45,7 +45,7 @@ window.Ring3D = function (canvas) {
   spin.add(new T.Mesh(new T.LatheGeometry(inner, 200), innerMat));
 
   // Touch window on the outside.
-  const touchMat = new T.MeshPhysicalMaterial({ map: parts.face(), transparent: true, roughness: .16, metalness: 0, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: .4, emissive: 0xe9bf59, emissiveMap: parts.glow(), emissiveIntensity: 0 });
+  const touchMat = new T.MeshPhysicalMaterial({ map: parts.face(), transparent: true, roughness: .16, metalness: 0, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: .4, emissive: 0x00f060, emissiveMap: parts.glow(), emissiveIntensity: 0 });
   spin.add(new T.Mesh(parts.windowShape(OUT + .02), touchMat));
 
   // Microphone pinhole.
@@ -151,7 +151,7 @@ window.Ring3D = function (canvas) {
       const L = Math.max(0, cur.light);
       metal.envMapIntensity = 1.15 * L; innerMat.envMapIntensity = L; touchMat.envMapIntensity = .4 * L; eyeMat.envMapIntensity = .5 * L; eyeMat.color.setScalar(.9 * Math.min(1, L));
       touchMat.color.setScalar(.25 + .75 * Math.min(1, L));
-      touchMat.emissiveIntensity = Math.max(0, cur.press) * 2.4;
+      touchMat.emissiveIntensity = Math.max(0, cur.press) * 1.8;
       for (const l of leds) l.m.material.color.copy(l.base).multiplyScalar(.08 + Math.max(0, cur.led) * beat);
       renderer.render(scene, camera);
     }

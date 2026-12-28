@@ -56,7 +56,7 @@
   <div class="slot"></div>
   <ol class="slabs">
     <li><span class="n">1</span><div><h3>You say it</h3><p>Open the app, hold the ring and talk. Phone away? Tap the ring 4 times, then talk.</p></div></li>
-    <li><span class="n">2</span><div><h3>AI sorts it</h3><p>It finds the task, the day and the time, leaves out the ums, and puts it in your calendar.</p></div></li>
+    <li><span class="n">2</span><div><h3>AI sorts it</h3><p>It removes everything that isn’t relevant, finds the task, the day and the time, and puts it in your calendar.</p></div></li>
     <li><span class="n">3</span><div><h3>You do it</h3><p>Press Start and the timer runs. One task on the screen, nothing else.</p></div></li>
   </ol>
 </div></section>
@@ -82,7 +82,8 @@
 </div></section>
 
 <section data-scene="day" class="paper" data-tone="light"><div class="stage day">
-  <div class="head"><h2>It lands in your day.</h2><p>Said a time? It’s in your calendar, next to your real events. Said a day but no time? It finds a free spot.</p></div>
+  <div class="head"><h2>It lands in your day.</h2><p>Said a time? It’s in your calendar, next to your real events. Said a day but no time? It finds a free spot.</p>
+    <p class="cals"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x=".5" y=".5" width="39" height="39" rx="9" fill="#fff" stroke="rgba(0,0,0,.14)"/><text x="20" y="12.500" fill="#ff3b30" font-size="8" font-weight="700" text-anchor="middle">MON</text><text x="20" y="33" fill="#111" font-size="21" font-weight="300" text-anchor="middle">28</text></svg><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 1h23v9H10v20H1V7a6 6 0 0 1 6-6z" fill="#4285f4"/><path d="M30 1h3a6 6 0 0 1 6 6v3h-9z" fill="#1967d2"/><path d="M30 10h9v20h-9z" fill="#fbbc04"/><path d="M10 30h20v9H10z" fill="#34a853"/><path d="M1 30h9v9H7a6 6 0 0 1-6-6z" fill="#188038"/><path d="M30 30h9l-9 9z" fill="#ea4335"/><path d="M10 10h20v20H10z" fill="#fff"/><text x="20" y="25.500" fill="#1a73e8" font-size="15" font-weight="600" text-anchor="middle">31</text></svg>Connects to Apple Calendar and Google&nbsp;Calendar</p></div>
   <div class="slot"></div>
   <ol class="hours">
     <li><time>9 AM</time><div class="ev">Biology<small>9:00 to 10:00</small><i class="o"></i></div></li>
@@ -94,7 +95,7 @@
 </div></section>
 
 <section data-scene="focus" class="black"><div class="stage focus">
-  <div class="head"><h2>One thing at a&nbsp;time.</h2><p>Set the time, press Start, and see what happens when you drift.</p></div>
+  <div class="head"><h2>One thing at a&nbsp;time.</h2><p>Set a time and press Start.</p></div>
   <div class="slot"><svg class="ripples" viewBox="-500 -500 1000 1000" aria-hidden="true"><circle r="214" opacity="0.5"/><circle r="252" opacity="0.42"/><circle r="296" opacity="0.34"/><circle r="346" opacity="0.26"/><circle r="402" opacity="0.18"/><circle r="466" opacity="0.1"/></svg><div class="face" aria-live="off"><span id="min">25</span><small id="minSub">minutes</small></div>
     <div id="drop" role="slider" tabindex="0" aria-label="Minutes" aria-valuemin="5" aria-valuemax="60" aria-valuenow="25"></div></div>
   <div class="ctrl">
@@ -129,13 +130,13 @@
 
 <section data-scene="notes" id="notes" class="paper" data-tone="light"><div class="stage notes">
   <div class="head"><h2>Sit back.<br>AI takes the&nbsp;notes.</h2>
-    <ol class="tabs"><li><h3>Full text</h3><p>Tap 4 times when class starts. Every word is written down.</p></li><li><h3>Notes</h3><p>AI picks out what matters, and your homework becomes a task.</p></li><li><h3>Summary</h3><p>AI puts the whole lecture in two sentences.</p></li><li><h3>Mind map</h3><p>One picture of how it all fits together.</p></li></ol></div>
+    <ol class="tabs"><li><h3>Full text</h3><p>Tap 4 times when class starts. Every word is written down.</p></li><li><h3>Notes</h3><p>AI picks out what matters, and your homework becomes a task.</p></li><li><h3>Mind map</h3><p>One picture of how it all fits together.</p></li></ol></div>
   <div class="board">
     <div class="slot"></div>
+    <div class="dots" id="ndots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <p class="len" aria-hidden="true">Lecture, <span id="len">24:20</span></p>
     <p class="talk" id="talk" aria-hidden="true"></p>
-    <div class="sheet"><h3>Why the sea is salty</h3><ul><li>Rain washes salt out of the rocks.</li><li>Rivers carry it down to the sea.</li><li>The sun takes the water, the salt stays.</li></ul><div class="ev"><i class="o"></i><b>Read pages 40 to 44</b><small>Homework, due Tuesday</small></div></div>
-    <p class="short">Rain and rivers bring the salt. The sun leaves it&nbsp;there.</p>
+    <div class="sheet"><div class="st"><h3>Why the sea is salty</h3><small>24 min</small></div><ul><li>Rain washes salt out of the rocks.</li><li>Rivers carry it down to the sea.</li><li>The sun takes the water, the salt stays.</li></ul><div class="ev"><i class="o"></i><b>Read pages 40 to 44</b><small>Homework, due Tuesday</small></div></div>
     <b class="core">Salty sea</b>
     <ul class="map"><li><b>Rain</b><span>Falls on the rocks</span><span>Washes out salt</span></li><li><b>Rivers</b><span>Carry it down</span><span>All year round</span></li><li><b>Sun</b><span>Takes the water</span><span>Leaves the salt</span></li><li><b>Today</b><span>About 35 grams</span><span>In every litre</span></li></ul>
   </div>
@@ -143,7 +144,7 @@
 
 <section data-scene="body" class="leather"><div class="stage body">
   <div class="slot"></div>
-  <div class="head"><h2>It feels your&nbsp;heart.</h2><p>Lights inside the ring read your body all day, so you can see how each focus session really felt.</p>
+  <div class="head"><h2>It feels your&nbsp;heart.</h2><p>Lights inside the ring read your body, so you can see how your heart rate changes through the day.</p>
     <div class="bpm"><svg class="i heart" aria-hidden="true"><use href="#i-heartf"/></svg><span id="bpm">72</span><small>beats a<br>minute</small></div>
     <dl><div><svg class="i " aria-hidden="true"><use href="#i-steps"/></svg><dt>Steps</dt><dd data-to="4213">4,213</dd></div><div><svg class="i " aria-hidden="true"><use href="#i-drop"/></svg><dt>Oxygen</dt><dd data-to="98" data-u="%">98%</dd></div><div><svg class="i " aria-hidden="true"><use href="#i-temp"/></svg><dt>Skin</dt><dd data-to="31" data-u="°">31°</dd></div></dl>
     <p class="fine">Sample readings</p></div>
@@ -186,7 +187,7 @@
   <div class="head"><h2>Some facts</h2></div>
   <div class="tiles">
     <figure class="t wide"><blockquote>Unfinished tasks keep popping into your head. Making a plan for them makes that stop.</blockquote><figcaption>Found by <a href="https://pubmed.ncbi.nlm.nih.gov/21688924/" rel="noopener">Masicampo and Baumeister, 2011</a></figcaption></figure>
-    <div class="t zero"><b>Zero</b><div class="slot"></div><p>sound leaves your phone. Lecture notes send only the words, and only if you say yes.</p></div>
+    <div class="t zero"><b>Zero</b><div class="slot"></div><p>sounds leave your phone. All your recordings and information are stored on your own device.</p></div>
     <div class="t"><b>80 to 95%</b><p>of college students put things off. From a 2007 study, <a href="https://www.scientificamerican.com/article/procrastinating-again/" rel="noopener">reports Scientific American</a>.</p></div>
     <div class="t"><b>4 taps</b><p>to save a thought when your phone isn’t there.</p></div>
     <div class="t"><b>5 readings</b><p>from one ring: heart, steps, oxygen, skin temperature and sleep.</p></div>
@@ -197,7 +198,7 @@
 <section data-scene="faq" id="questions" class="slate" data-flow><div class="stage faq">
   <div class="head"><h2>Good questions</h2><p>And short answers.</p><a class="b glass s" href="questions">All questions</a></div>
   <div class="slot"></div>
-  <div class="qa"><details open><summary>What is Annulet?<span class="pm" aria-hidden="true"></span></summary><p>An AI ring and an iPhone app that work together. You tell the ring what’s on your mind. The AI turns it into tasks, puts them in your day, and helps you do them one at a time.</p></details><details><summary>What does the AI do?<span class="pm" aria-hidden="true"></span></summary><p>Two things. It cleans up what you say: no ums, every task by itself, with the right day and time. And it turns a lecture or meeting into notes: a summary, the key points, a mind map and your homework.</p></details><details><summary>Do I need my phone with me?<span class="pm" aria-hidden="true"></span></summary><p>Not to save a thought. Tap the ring 4 times and it records by itself. When you open the app near the ring again, your words come in as tasks.</p></details><details><summary>Is it always listening?<span class="pm" aria-hidden="true"></span></summary><p>No. It listens while you hold it, or after you tap it 4 times until you tap 4 times again.</p></details><details><summary>Where do my recordings go?<span class="pm" aria-hidden="true"></span></summary><p>To your phone, and they stay there. Two things can use an online AI, and only if you turn the AI on: tidying up spoken tasks, and lecture notes when you ask for them. Then only the words are sent, never the sound.</p></details><details><summary>Which phone do I need?<span class="pm" aria-hidden="true"></span></summary><p>An iPhone with iOS 26. There is no Android app.</p></details><details><summary>How much is it?<span class="pm" aria-hidden="true"></span></summary><p><span data-price>$49</span> for the ring, its charging case and the app. You pay once. There is no monthly fee.</p></details></div>
+  <div class="qa"><details open><summary>What is Annulet?<span class="pm" aria-hidden="true"></span></summary><p>An AI ring and an iPhone app that work together. You tell the ring what’s on your mind. The AI turns it into tasks, puts them in your day, and helps you do them one at a time.</p></details><details><summary>What does the AI do?<span class="pm" aria-hidden="true"></span></summary><p>It turns what you say into clear tasks, gives each one the right day and time, and puts them in your calendar. It also turns lectures and meetings into notes, with a summary, a mind map and your homework.</p></details><details><summary>Do I need my phone with me?<span class="pm" aria-hidden="true"></span></summary><p>Not to save a thought. Tap the ring 4 times and it records by itself. When you open the app near the ring again, your words come in as tasks. It also detects lectures and meetings automatically, and saves them as sessions, ready for notes and a summary.</p></details><details><summary>Is it always listening?<span class="pm" aria-hidden="true"></span></summary><p>No. It listens while you hold it, or after you tap it 4 times until you tap 4 times again.</p></details><details><summary>Where do my recordings go?<span class="pm" aria-hidden="true"></span></summary><p>To your phone, and they stay there. Two things can use an online AI, and only if you turn the AI on: tidying up spoken tasks, and lecture notes when you ask for them. Then only the words are sent, never the sound.</p></details><details><summary>Which phone do I need?<span class="pm" aria-hidden="true"></span></summary><p>An iPhone with iOS 26.</p></details></div>
 </div></section>
 
 <section data-scene="end" class="night"><div class="stage end">
